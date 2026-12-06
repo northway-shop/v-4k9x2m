@@ -1,0 +1,1278 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Les Micocouliers — Jumeau numérique V3</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Semi+Condensed:wght@500;600;700&family=IBM+Plex+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* Plan : cartouche de dessin technique. La maquette d'abord, le câblage, puis les contrôles chiffrés, en une colonne. */
+:root{--bg:#eceff0;--surface:#f9fafa;--ink:#15232c;--muted:#566670;--line:#cdd5d8;--accent:#0c6a85;
+--m:#16384f;--s:#8b99a3;--q:#d67d24;--door:#8a5b3c;--glass:#3e9cc7;--side:#f3f5f4;--qside:#f4dcc0;--edge:#5d6b75;--void:#d3d8d9;--store:#e1e4e2;--fs:40%;--fl:88%;
+--display:"Barlow Semi Condensed","Arial Narrow",Arial,sans-serif;--body:"IBM Plex Sans",system-ui,-apple-system,"Segoe UI",sans-serif}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){color-scheme:dark;--bg:#0f151a;--surface:#172027;--ink:#e4ebef;--muted:#93a2ac;--line:#2a3741;--accent:#58c0dd;
+--m:#e2ecf2;--s:#73818b;--q:#f0a14e;--door:#a87650;--glass:#6cc4ea;--side:#34414b;--qside:#5c4426;--edge:#0a0f13;--void:#1d262d;--store:#27323a;--fs:26%;--fl:21%}}
+:root[data-theme="dark"]{color-scheme:dark;--bg:#0f151a;--surface:#172027;--ink:#e4ebef;--muted:#93a2ac;--line:#2a3741;--accent:#58c0dd;
+--m:#e2ecf2;--s:#73818b;--q:#f0a14e;--door:#a87650;--glass:#6cc4ea;--side:#34414b;--qside:#5c4426;--edge:#0a0f13;--void:#1d262d;--store:#27323a;--fs:26%;--fl:21%}
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:400 16px/1.5 var(--body)}
+main{max-width:980px;margin:0 auto;padding:20px 16px 48px;display:flex;flex-direction:column;gap:28px}
+h1,h2{font-family:var(--display);text-wrap:balance;margin:0;letter-spacing:.01em}
+h2{font-size:1.35rem;font-weight:600;padding-bottom:6px;border-bottom:2px solid var(--ink)}
+p{margin:0;max-width:66ch}
+[hidden]{display:none!important}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<main>
+
+<style>
+.cart{display:flex;flex-direction:column;gap:6px}
+.cart .ref{font-family:var(--display);font-weight:600;font-size:.82rem;letter-spacing:.14em;text-transform:uppercase;color:var(--accent)}
+.cart h1{font-size:clamp(1.7rem,6vw,2.5rem);font-weight:700;line-height:1.05}
+.cart p{color:var(--muted)}
+</style>
+<header class="cart">
+  <div class="ref">Lot 57 · bâtiment N · 4<sup>e</sup> étage · Bagnols-sur-Cèze</div>
+  <h1>Appartement Les Micocouliers, maquette 3D</h1>
+  <p>Version 3 du 6 décembre 2026. Structure sans toiture ni mobilier, visite immersive depuis la porte d'entrée et calque de câblage à remplir. Les cotes viennent du référentiel ; là où il n'en donne pas, la forme vient du scan Room Plan et reste à confirmer.</p>
+</header>
+
+<style>
+.tool{display:flex;flex-direction:column;gap:10px}
+#viewer{position:relative;height:clamp(320px,min(64vh,98vw),640px);background:var(--surface);border:1px solid var(--line);border-radius:6px;overflow:hidden}
+#viewer.walk{height:clamp(360px,72vh,680px)}
+#scene{display:block;width:100%;height:100%;touch-action:none;cursor:grab}
+#scene:active{cursor:grabbing}
+#viewer.edit #scene{cursor:crosshair}
+#viewer.edit .lab.room{opacity:.4}
+#labels{position:absolute;inset:0;pointer-events:none;overflow:hidden}
+.lab{position:absolute;left:0;top:0;white-space:nowrap;text-align:center;font-family:var(--display);line-height:1.05;will-change:transform}
+.lab.room b{display:block;font-weight:600;font-size:.8rem;color:var(--ink);text-shadow:0 0 3px var(--surface),0 0 3px var(--surface),0 0 6px var(--surface)}
+.lab.room span{display:none;font-size:.68rem;color:var(--muted);font-variant-numeric:tabular-nums;text-shadow:0 0 3px var(--surface),0 0 3px var(--surface)}
+.lab.small b{font-size:.7rem;font-weight:500}
+#labels.detail .lab.room span{display:block}
+.lab.cote{font:500 .66rem/1 var(--body);font-variant-numeric:tabular-nums;padding:2px 4px;border-radius:3px;background:var(--surface);border:1px solid var(--line);color:var(--ink)}
+.lab.cote.M{border-color:var(--m)}.lab.cote.Q{border-color:var(--q);color:var(--q)}
+.lab.zone{font-size:.7rem;font-weight:600;color:var(--surface);background:var(--accent);padding:2px 5px;border-radius:3px}
+.lab.el{font:600 .68rem/1 var(--body);padding:2px 5px;border-radius:3px;background:var(--ink);color:var(--surface)}
+#nogl{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;padding:24px;text-align:center;color:var(--muted)}
+#walk{position:absolute;inset:0;pointer-events:none}
+#walk>*{pointer-events:auto}
+.walk-top{position:absolute;left:10px;right:10px;top:10px;display:flex;gap:8px;justify-content:space-between;align-items:center}
+.walk-top select,.walk-top button{font:600 .85rem var(--display);min-height:38px;border-radius:4px;border:1px solid var(--ink);background:var(--surface);color:var(--ink);padding:6px 10px;max-width:58%}
+#joy{position:absolute;left:14px;bottom:14px;width:108px;height:108px;border-radius:50%;border:2px solid var(--ink);background:var(--surface);opacity:.82;touch-action:none}
+#joy i{position:absolute;left:50%;top:50%;width:44px;height:44px;border-radius:50%;background:var(--accent);transform:translate(-50%,-50%)}
+.walk-hint{position:absolute;right:10px;bottom:12px;max-width:52%;font-size:.74rem;line-height:1.3;color:var(--ink);background:var(--surface);border:1px solid var(--line);border-radius:4px;padding:6px 8px;pointer-events:none!important}
+.bar{display:flex;flex-wrap:wrap;gap:8px 10px;align-items:center}
+button.b,.bar button{font:600 .9rem var(--display);letter-spacing:.03em;color:var(--ink);background:var(--surface);border:1px solid var(--ink);border-radius:4px;padding:8px 12px;min-height:40px;cursor:pointer}
+.bar button:hover{background:var(--ink);color:var(--surface)}
+.bar button.pri{background:var(--accent);border-color:var(--accent);color:var(--surface)}
+.cut{flex:1 1 240px;display:flex;flex-direction:column;gap:2px;min-width:0}
+.cut label{font:600 .85rem var(--display);letter-spacing:.03em}
+.cut input{width:100%;accent-color:var(--accent);min-height:28px}
+.chips{display:flex;flex-wrap:wrap;gap:6px 8px}
+.chips label{display:inline-flex;align-items:center;gap:6px;font-size:.85rem;border:1px solid var(--line);background:var(--surface);border-radius:999px;padding:6px 12px 6px 8px;min-height:36px;cursor:pointer}
+.chips input{accent-color:var(--accent);width:16px;height:16px;margin:0}
+.legend{display:flex;flex-wrap:wrap;gap:6px 16px;font-size:.82rem;color:var(--muted);list-style:none;margin:0;padding:0}
+.legend i{display:inline-block;width:14px;height:14px;border-radius:2px;margin-right:6px;vertical-align:-2px}
+.hint{font-size:.82rem;color:var(--muted)}
+</style>
+<section class="tool" aria-label="Maquette 3D">
+  <div id="viewer">
+    <canvas id="scene" aria-label="Vue de l'appartement en trois dimensions, sans toiture"></canvas>
+    <div id="labels"></div>
+    <div id="walk" hidden>
+      <div class="walk-top">
+        <select id="goto" aria-label="Aller dans une pièce"></select>
+        <button type="button" id="b-exit">Quitter la visite</button>
+      </div>
+      <div id="joy" aria-label="Manette : pousser pour avancer"><i></i></div>
+      <p class="walk-hint">Glisse sur l'image pour regarder autour de toi. La manette te fait avancer. La porte d'entrée s'efface quand tu approches. Les pans orange se traversent : leur porte n'est pas encore relevée.</p>
+    </div>
+    <div id="nogl" hidden>La vue 3D n'a pas pu se charger sur cet appareil. Le plan 2D de contrôle, plus bas, montre la même géométrie.</div>
+  </div>
+  <div class="bar">
+    <button type="button" id="b-walk" class="pri">Visite immersive</button>
+    <button type="button" id="b-iso">Vue isométrique</button>
+    <button type="button" id="b-rot">Tourner de 90°</button>
+    <button type="button" id="b-top">Vue de dessus</button>
+    <div class="cut">
+      <label for="cut" id="cut-lab">Murs pleins jusqu'à 100 cm</label>
+      <input type="range" id="cut" min="20" max="243" step="1" value="100">
+    </div>
+  </div>
+  <div class="chips">
+    <label for="l-rooms"><input type="checkbox" id="l-rooms" checked>Noms des pièces</label>
+    <label for="l-ghost"><input type="checkbox" id="l-ghost" checked>Hauteur réelle en transparence</label>
+    <label for="l-elec"><input type="checkbox" id="l-elec" checked>Câblage</label>
+    <label for="l-cotes"><input type="checkbox" id="l-cotes">Cotes en cm</label>
+    <label for="l-zones"><input type="checkbox" id="l-zones">Zones relevées 1 à 5</label>
+  </div>
+  <ul class="legend">
+    <li><i style="background:var(--m)"></i>Mur coté dans le référentiel</li>
+    <li><i style="background:var(--s)"></i>Mur issu du scan, à confirmer</li>
+    <li><i style="background:var(--q)"></i>Non relevé, provisoire</li>
+    <li><i style="background:var(--glass)"></i>Vitrage</li>
+    <li><i style="background:var(--accent)"></i>Seuil de porte ou d'ouverture</li>
+  </ul>
+  <p class="hint">Un doigt pour tourner, deux doigts pour zoomer et déplacer. La couleur se lit sur le dessus des murs. Au-dessus de la coupe, les murs continuent en transparence jusqu'à 243 cm. La visite immersive démarre devant la porte d'entrée, murs à leur hauteur réelle.</p>
+</section>
+
+<style>
+.sec{display:flex;flex-direction:column;gap:12px}
+.sec ul,.sec ol{margin:0;padding-left:1.2em;display:flex;flex-direction:column;gap:8px;max-width:70ch}
+.sec li::marker{color:var(--accent);font-weight:600}
+.note{font-size:.9rem;color:var(--muted)}
+.tools{display:flex;flex-direction:column;gap:10px;border:1px solid var(--line);border-radius:6px;background:var(--surface);padding:12px}
+.tools .chips label:has(input:checked){border-color:var(--accent);box-shadow:inset 0 0 0 1px var(--accent)}
+.fields{display:flex;flex-wrap:wrap;gap:10px 14px}
+.fields label{display:flex;flex-direction:column;gap:3px;font:600 .8rem var(--display);letter-spacing:.03em;flex:1 1 150px;min-width:0}
+.fields select,.fields input{font:400 1rem var(--body);min-height:40px;border:1px solid var(--line);border-radius:4px;background:var(--bg);color:var(--ink);padding:6px 8px;width:100%}
+.fields .row{display:flex;gap:6px}
+.tbl{overflow-x:auto;border:1px solid var(--line);border-radius:6px;background:var(--surface)}
+table{border-collapse:collapse;width:100%;font-size:.92rem}
+th,td{padding:8px 10px;text-align:right;border-bottom:1px solid var(--line);font-variant-numeric:tabular-nums;white-space:nowrap}
+th:first-child,td:first-child{text-align:left;white-space:normal}
+thead th{font:600 .8rem var(--display);letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
+tbody tr:last-child td,tfoot td{border-bottom:0}
+tfoot td{font-weight:600;border-top:2px solid var(--ink)}
+td small{display:block;font-size:.78rem;color:var(--muted);font-weight:400}
+#e-list td{text-align:left;white-space:normal}
+#e-list td:last-child{text-align:right}
+#e-list button{font:600 .78rem var(--display);border:1px solid var(--line);background:var(--bg);color:var(--ink);border-radius:4px;padding:5px 8px;min-height:32px;cursor:pointer}
+.dot{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:6px}
+.pill{display:inline-block;font-size:.76rem;font-weight:600;padding:1px 8px;border-radius:999px;border:1px solid currentColor}
+.pill.ok{color:var(--accent)}.pill.warn{color:var(--q)}
+</style>
+<section class="sec" id="digital"><h2>Jumeau numérique · travaux et équipements</h2><p>Les objets techniques sont des volumes indicatifs, non des relevés d’exécution. Positionne-les sur la vue de dessus, puis consulte la visite immersive.</p><div class="chips" id="tech-layers"></div><div class="tools"><div class="fields"><label>Équipement<select id="tech-type"><option value="split">Climatisation intérieure</option><option value="groupe">Groupe extérieur</option><option value="goulotte">Goulotte / liaison</option><option value="condensat">Évacuation condensats</option><option value="placo">Faux plafond</option><option value="fourrure">Fourrure F47</option><option value="canape">Canapé</option><option value="bureau">Bureau</option><option value="tv">Meuble TV</option><option value="lit">Lit</option></select></label><label>Nom<input id="tech-name" placeholder="Ex. Split chambre 2"></label><label>Longueur (cm)<input id="tech-l" type="number" min="1" value="90"></label><label>Profondeur (cm)<input id="tech-p" type="number" min="1" value="22"></label><label>Hauteur objet (cm)<input id="tech-h" type="number" min="1" value="30"></label><label>Altitude de la base (cm)<input id="tech-z" type="number" min="0" value="200"></label><label>Rotation (°)<input id="tech-r" type="number" value="0"></label><label>Statut<select id="tech-status"><option>Provisoire</option><option>Mesuré</option><option>Installé</option></select></label></div><div class="bar"><button id="tech-place" class="pri">Positionner sur le plan</button><button id="tech-cancel">Annuler la pose</button></div><p class="hint" id="tech-note">Sélectionne un équipement. Les dimensions proposées sont indicatives.</p></div><div class="tbl"><table><thead><tr><th>Équipement</th><th>Statut</th><th>Dimensions</th><th>Action</th></tr></thead><tbody id="tech-list"></tbody></table></div><h2>Suivi financier · lot 57</h2><div class="tools"><div class="fields"><label>Acquisition (€)<input id="fin-buy" type="number" value="35500"></label><label>Frais recensés (€)<input id="fin-fees" type="number" value="8467.09"></label><label>Honoraires supplémentaires à confirmer (€)<input id="fin-law" type="number" value="0"></label><label>Prix de revente envisagé (€)<input id="fin-sale" type="number" value="0"></label><label>Frais de revente (€)<input id="fin-exit" type="number" value="0"></label></div><p class="hint">Honoraires de 359,90 € et 1 200 € à vérifier avant ajout pour éviter un doublon. Les dépenses ci-dessous ne constituent pas encore un historique exhaustif.</p><div class="fields"><label>Dépense<input id="fin-name"></label><label>Montant (€)<input id="fin-amount" type="number" step="0.01"></label><label>Pièce / poste<input id="fin-room"></label></div><div class="bar"><button id="fin-add">Ajouter la dépense</button></div><div class="tbl"><table><tbody id="fin-list"></tbody></table></div><p id="fin-total"></p></div><h2>Sauvegarde portable</h2><div class="bar"><button id="export-all">Exporter les données JSON</button><button id="import-all">Importer une sauvegarde</button><input id="import-file" type="file" accept=".json" hidden></div><p class="note">La sauvegarde locale dépend du navigateur. Exporte régulièrement le JSON pour conserver tes données et les transférer entre appareils. Aucun accès à la base Claude.</p></section><section class="sec" id="cablage">
+  <h2>Câblage électrique</h2>
+  <p>Pose ici tes prises, tes appareils (lave-linge, lave-vaisselle…), tes lumières, tes interrupteurs et ton tableau, puis trace les câbles qui les relient. Tout apparaît dans la maquette et dans la visite immersive, une couleur par circuit.</p>
+  <div class="bar">
+    <button type="button" id="e-edit" class="pri">Placer des éléments</button>
+    <button type="button" id="e-undo">Annuler la dernière action</button>
+  </div>
+  <div class="tools" id="e-tools" hidden>
+    <div class="chips" role="radiogroup" aria-label="Élément à poser">
+      <label for="t-prise"><input type="radio" name="tool" id="t-prise" value="prise" checked>Prise</label>
+      <label for="t-appareil"><input type="radio" name="tool" id="t-appareil" value="appareil">Appareil</label>
+      <label for="t-lum"><input type="radio" name="tool" id="t-lum" value="lum">Lumière</label>
+      <label for="t-spot"><input type="radio" name="tool" id="t-spot" value="spot">Spot</label>
+      <label for="t-inter"><input type="radio" name="tool" id="t-inter" value="inter">Interrupteur</label>
+      <label for="t-tableau"><input type="radio" name="tool" id="t-tableau" value="tableau">Tableau</label>
+      <label for="t-boite"><input type="radio" name="tool" id="t-boite" value="boite">Boîte de dérivation</label>
+      <label for="t-cable"><input type="radio" name="tool" id="t-cable" value="cable">Câble</label>
+      <label for="t-gomme"><input type="radio" name="tool" id="t-gomme" value="gomme">Gomme</label>
+    </div>
+    <div class="fields">
+      <label for="e-app" id="f-app" hidden>Appareil
+        <select id="e-app">
+          <option value="ll">Lave-linge</option><option value="lv">Lave-vaisselle</option><option value="four">Four</option>
+          <option value="plq">Plaques de cuisson</option><option value="pri">Réfrigérateur</option><option value="pri">Sèche-linge</option>
+          <option value="pri">Hotte</option><option value="pri">Chauffe-eau</option><option value="clim">Climatisation</option>
+          <option value="autre">Autre appareil</option>
+        </select>
+      </label>
+      <label for="e-appname" id="f-appname" hidden>Nom de l'appareil
+        <input type="text" id="e-appname" maxlength="40" placeholder="ex. Congélateur">
+      </label>
+      <label for="e-level" id="f-level" hidden>Passage du câble
+        <select id="e-level"><option value="plafond">Au plafond</option><option value="sol">Au sol ou en plinthe</option><option value="mi">À mi-hauteur</option></select>
+      </label>
+      <label for="e-circ" id="f-circ">Circuit
+        <select id="e-circ"></select>
+      </label>
+      <label for="e-newc" id="f-newc">Nouveau circuit
+        <span class="row"><input type="text" id="e-newc" maxlength="40" placeholder="ex. Prises cuisine"><button type="button" class="b" id="e-addc">Ajouter</button></span>
+      </label>
+    </div>
+    <div class="bar">
+      <button type="button" id="e-endc" hidden>Terminer ce câble</button>
+      <button type="button" id="e-done">Terminer la saisie</button>
+    </div>
+    <p class="hint" id="e-help">Touche le plan, dans la vue de dessus, pour poser l'élément choisi. Deux doigts pour zoomer et déplacer le plan.</p>
+  </div>
+  <p class="note" id="e-save" role="status">Chargement du câblage…</p>
+  <div class="tbl">
+    <table id="e-list">
+      <thead><tr><th scope="col">Élément</th><th scope="col">Pièce</th><th scope="col">Circuit</th><th scope="col"><span aria-hidden="true">&nbsp;</span></th></tr></thead>
+      <tbody><tr><td colspan="4">Aucun élément posé pour l'instant.</td></tr></tbody>
+    </table>
+  </div>
+  <p class="note">Je ne connais pas tes câblages réels : rien n'est inventé. D'après ton référentiel, restent à poser le tableau électrique à l'entrée, les quatre prises prévues autour de la tête de lit de la chambre 2, le spot du dégagement et les deux unités de climatisation (séjour et chambre 2). Les deux spots prévus au WC et à l'entrée de la chambre 3 sont déjà posés, à titre de projet. Hauteurs d'affichage par défaut, à corriger quand tu les auras : prises 30 cm, appareils 60 cm, interrupteurs 110 cm, tableau 150 cm, lumières, spots et boîtes au plafond.</p>
+</section>
+
+<section class="sec">
+  <h2>Contrôle des surfaces</h2>
+  <p>Surface de chaque pièce dans la maquette, en m², comparée au procès-verbal (PV) du 10 juillet 2025. Un écart en orange désigne une pièce dont les murs restent à mesurer.</p>
+  <div class="tbl">
+<table><thead><tr><th scope="col">Pièce</th><th scope="col">PV</th><th scope="col">Maquette</th><th scope="col">Écart</th></tr></thead><tbody><tr><td>Séjour et entrée<small>hauteur ≈ 243 cm, indiquée</small></td><td>15,43</td><td>16,28</td><td><span class="pill warn">+0,85</span></td></tr><tr><td>Cuisine<small>hauteur ≈ 243 cm, indiquée</small></td><td>5,60</td><td>5,57</td><td><span class="pill ok">−0,03</span></td></tr><tr><td>Salon alcôve<small>hauteur ≈ 243 cm, indiquée</small></td><td>10,69</td><td>11,60</td><td><span class="pill warn">+0,91</span></td></tr><tr><td>Dégagement<small>hauteur 243 cm, relevée</small></td><td>3,48</td><td>3,44</td><td><span class="pill ok">−0,04</span></td></tr><tr><td>Salle d'eau<small>hauteur ≈ 243 cm, indiquée</small></td><td>3,43</td><td>4,23</td><td><span class="pill warn">+0,80</span></td></tr><tr><td>WC<small>hauteur 238 cm, relevée</small></td><td>1,15</td><td>1,37</td><td><span class="pill ok">+0,22</span></td></tr><tr><td>Chambre 1<small>hauteur ≈ 243 cm, indiquée</small></td><td>9,94</td><td>10,00</td><td><span class="pill ok">+0,06</span></td></tr><tr><td>Chambre 2<small>hauteur ≈ 243 cm, indiquée</small></td><td>11,85</td><td>11,19</td><td><span class="pill warn">−0,66</span></td></tr><tr><td>Chambre 3, entrée comprise<small>hauteur 244,5 cm à l'entrée, relevée</small></td><td>14,65</td><td>14,32</td><td><span class="pill ok">−0,33</span></td></tr></tbody><tfoot><tr><td>Total habitable</td><td>76,22</td><td>78,01</td><td>+1,79<small>+2,3 %</small></td></tr></tfoot></table>
+  </div>
+  <p class="note">Hors de ces surfaces : dressing 1,81 m², placards de la chambre 3 1,53 m², deux vides non relevés 1,11 m², dont une gaine probable entre la salle d'eau et la cuisine. Le balcon de 2,00 m² n'est pas dessiné : sa longueur et sa profondeur sont inconnues.</p>
+</section>
+
+<section class="sec">
+  <h2>Ce que cette version suppose</h2>
+  <ul>
+    <li><strong>Correspondance avec le scan, confirmée par toi.</strong> En haut à gauche du scan, la chambre 3 et ses deux placards. En haut à droite, le salon alcôve. À gauche au milieu, la chambre 2. En bas à gauche, la chambre 1 derrière la porte bleue. À droite, le séjour, avec l'entrée en bas à droite. En bas, de gauche à droite : WC, salle d'eau, cuisine.</li>
+    <li><strong>Épaisseur des murs : 8,5 cm partout.</strong> C'est la seule épaisseur relevée, sur la cloison de la porte de la chambre 3. Façades et murs porteurs sont sûrement plus épais.</li>
+    <li><strong>Hauteur des murs : 243 cm partout.</strong> C'est la hauteur sous dalle relevée dans le dégagement, et tu m'as indiqué environ 243 cm pour les pièces sans relevé. Le WC est relevé à 238 cm et l'entrée de la chambre 3 à 244,5 cm.</li>
+    <li><strong>Portes sans linteau.</strong> Aucune hauteur de porte n'est relevée : les ouvertures montent jusqu'en haut des murs, dans la visite comme dans la vue isométrique.</li>
+    <li><strong>Porte d'entrée symbolique.</strong> Je l'ai placée sur le petit mur de 92,5 cm au bout de l'entrée, cuisine à gauche en entrant, comme le décrit le procès-verbal. Sa largeur, sa hauteur et son sens d'ouverture ne sont pas relevés : elle occupe tout le pan, en brun.</li>
+    <li><strong>Murs d'équerre.</strong> Aucun angle ni diagonale n'est relevé. Le scan montre des murs légèrement en biais, dont un mur oblique dans le WC, que je n'ai pas reproduits.</li>
+    <li><strong>Sols tous à Z = 0.</strong> Le niveau commun des sols reste à vérifier.</li>
+  </ul>
+</section>
+
+<section class="sec">
+  <h2>Écarts relevés entre les sources</h2>
+  <ul>
+    <li><strong>Hauteur.</strong> Le scan affiche 2,67 m. Tes relevés donnent 2,43 m, 2,445 m et 2,38 m dans les trois zones mesurées, et tu confirmes environ 2,43 m ailleurs. La valeur du scan est écartée.</li>
+    <li><strong>Ouverture du salon alcôve.</strong> Tu la situes côté baie, après un retour de mur d'environ 1 m. Le scan donne 0,89 m pour ce retour, valeur dessinée. La largeur de l'ouverture est inconnue : toute la suite de la cloison est en orange.</li>
+    <li><strong>Fenêtre du salon alcôve.</strong> Sur la même façade que la baie, d'après toi. Sa position et sa largeur sont inconnues : ce pan de façade est en orange.</li>
+    <li><strong>Entrée de la chambre 3 (zone 4).</strong> Avec P = 145,5 et un décrochement de 20, le côté R tombe à 125,5 dans la maquette, pour 129,5 mesuré. Le scan donne 1,40 m. J'ai lu le croquis de la zone 4 tourné d'un quart de tour par rapport au scan, U le long de la cloison de la porte et Q le long de la chambre : c'est la seule orientation où tes cotes et le scan concordent, à confirmer.</li>
+    <li><strong>Dégagement (zone 3).</strong> Polygone du référentiel repris tel quel : D vaut 116,2 dans la maquette pour 119 mesuré, soit l'écart de fermeture de 2,8 cm.</li>
+    <li><strong>WC.</strong> Rectangle relevé de 81 × 169,5 retenu, soit 1,37 m² pour 1,15 m² au procès-verbal. Le scan le montre plus large côté porte (1,09 m).</li>
+    <li><strong>Cuisine.</strong> Le scan donne 2,31 m côté porte et 2,15 m côté fenêtre. Une fois les cloisons ajoutées, il reste 216 et 201 cm, ce qui retombe sur la surface du procès-verbal.</li>
+    <li><strong>Ce que le scan ne montre pas.</strong> La porte du WC, la porte d'entrée, l'ouverture du séjour vers le dégagement (placée d'après ta cote B = 83), le balcon, le passage entre l'entrée de la chambre 3 et la chambre, et une partie des murs de la chambre 1.</li>
+  </ul>
+</section>
+
+<section class="sec">
+  <h2>Mesures à compléter</h2>
+  <p>Par ordre d'utilité pour fermer le plan.</p>
+  <ol>
+    <li><strong>Porte d'entrée</strong> : largeur, hauteur et distance à l'angle. C'est la première chose que montre la visite.</li>
+    <li><strong>Salon alcôve</strong> : largeur de l'ouverture vers le séjour et longueur exacte du retour de mur côté baie ; largeur de la fenêtre et distance à la cloison du séjour ; longueur et largeur de la pièce. La maquette dépasse le procès-verbal de 0,9 m².</li>
+    <li><strong>Portes</strong> : largeur, hauteur et sens d'ouverture, en commençant par le WC, la cuisine et la salle d'eau.</li>
+    <li><strong>Séjour</strong> : longueur et largeur, hauteur de la baie.</li>
+    <li><strong>Salle d'eau</strong> : longueur de chaque mur et emprise de la gaine. La maquette dépasse le procès-verbal de 0,8 m².</li>
+    <li><strong>Chambre 2 et dressing</strong> : largeur, profondeur et position des portes coulissantes, pour savoir si le rangement de 0,56 × 2,45 m appartient à la chambre 2.</li>
+    <li><strong>Chambre 3</strong> : largeur du passage entre l'entrée et la chambre, profondeur et largeur des deux placards.</li>
+    <li><strong>Chambre 1</strong> : mur côté WC et mur du fond, que le scan n'a pas saisis.</li>
+    <li><strong>Fenêtres</strong> : largeur, hauteur d'allège, hauteur totale, distance à l'angle le plus proche.</li>
+    <li><strong>Hauteur sous plafond exacte</strong> de chaque pièce, pour remplacer les 243 cm indiqués.</li>
+    <li><strong>Épaisseur</strong> des façades et des murs entre pièces principales.</li>
+    <li><strong>Balcon</strong> : longueur, profondeur, hauteur du garde-corps.</li>
+    <li><strong>Une diagonale par pièce</strong>, pour vérifier les angles.</li>
+  </ol>
+</section>
+
+<style>
+.plan{overflow-x:auto;border:1px solid var(--line);border-radius:6px;background:var(--surface)}
+.plan svg{display:block;min-width:720px;width:100%;height:auto}
+.plan .w-M{fill:var(--m)}.plan .w-S{fill:var(--s)}.plan .w-Q{fill:var(--q)}
+.plan .gl{fill:var(--glass)}.plan .th{fill:var(--accent);opacity:.75}
+.plan .void{fill:var(--void)}.plan .store{fill:var(--store)}
+.plan text{font-family:var(--display);fill:var(--ink)}
+.plan .rn{font-size:25px;font-weight:600}.plan .ra{font-size:19px;fill:var(--muted)}
+.plan .ct{font:500 15px var(--body);fill:var(--muted)}.plan .ct.M{fill:var(--accent)}
+.plan .cl{stroke:var(--muted);stroke-width:1;opacity:.6}.plan .cl.M{stroke:var(--accent)}
+</style>
+<section class="sec">
+  <h2>Plan 2D de contrôle</h2>
+  <p>Même géométrie vue de dessus, cotes intérieures en centimètres. En bleu, les cotes du référentiel. En gris, celles tirées du scan. Sur téléphone, le plan défile vers la droite.</p>
+  <div class="plan">
+<svg viewBox="-44 -44 1118 968" role="img" aria-label="Plan 2D coté de l'appartement">
+<polygon points="0,0 480,0 480,251 0,251" style="fill:hsl(212 var(--fs) var(--fl))"/>
+<polygon points="385,259.5 488.5,259.5 488.5,279.5 549.5,279.5 549.5,405 385,405" style="fill:hsl(212 var(--fs) var(--fl))"/>
+<polygon points="558,0 1020,0 1020,251 558,251" style="fill:hsl(28 var(--fs) var(--fl))"/>
+<polygon points="0,259.5 312,259.5 312,513 379.5,513 379.5,599.5 0,599.5" style="fill:hsl(152 var(--fs) var(--fl))"/>
+<polygon points="0,608 379.5,608 379.5,871.5 0,871.5" style="fill:hsl(282 var(--fs) var(--fl))"/>
+<polygon points="558,259.5 1020,259.5 1020,689.5 927.5,689.5 927.5,592.5 558,592.5" style="fill:hsl(46 var(--fs) var(--fl))"/>
+<polygon points="703,601 919,601 919,691 904,691 904,871.5 703,871.5" style="fill:hsl(12 var(--fs) var(--fl))"/>
+<polygon points="495.5,601 694.5,601 694.5,684 643.5,684 643.5,871.5 506.5,871.5 506.5,693.5 495.5,693.5" style="fill:hsl(188 var(--fs) var(--fl))"/>
+<polygon points="417,702 498,702 498,871.5 417,871.5" style="fill:hsl(246 var(--fs) var(--fl))"/>
+<polygon points="388,693.5 388,513 433.3,513 433.3,413.5 549.5,413.5 549.5,592.5 487,592.5 487,693.5" style="fill:hsl(96 var(--fs) var(--fl))"/>
+<polygon points="320.5,259.5 376.5,259.5 376.5,413.5 424.8,413.5 424.8,504.5 320.5,504.5" class="store"/>
+<polygon points="488.5,0 549.5,0 549.5,251 488.5,251" class="store"/>
+<polygon points="652,692.5 694.5,692.5 694.5,871.5 652,871.5" class="void"/>
+<polygon points="388,702 408.5,702 408.5,871.5 388,871.5" class="void"/>
+<polygon points="912.5,698 1028.5,698 1028.5,880 912.5,880" class="void"/>
+<rect x="-8.5" y="176" width="8.5" height="65" class="gl"/>
+<rect x="-8.5" y="287" width="8.5" height="77" class="gl"/>
+<rect x="-8.5" y="805" width="8.5" height="61" class="gl"/>
+<rect x="1020" y="259.5" width="8.5" height="200.0" class="gl"/>
+<rect x="904" y="755" width="8.5" height="73" class="gl"/>
+<rect x="480" y="4" width="8.5" height="74" class="th"/>
+<rect x="480" y="148" width="8.5" height="98" class="th"/>
+<rect x="549.5" y="479.5" width="8.5" height="83.0" class="th"/>
+<rect x="437.5" y="405" width="72.0" height="8.5" class="th"/>
+<rect x="379.5" y="513" width="8.5" height="82.5" class="th"/>
+<rect x="379.5" y="611.5" width="8.5" height="82.0" class="th"/>
+<rect x="487" y="613" width="8.5" height="75" class="th"/>
+<rect x="919" y="606" width="8.5" height="80" class="th"/>
+<rect x="-8.5" y="-8.5" width="8.5" height="184.5" class="w-S"/>
+<rect x="-8.5" y="241" width="8.5" height="46" class="w-S"/>
+<rect x="-8.5" y="364" width="8.5" height="441" class="w-S"/>
+<rect x="-8.5" y="866" width="8.5" height="14" class="w-S"/>
+<rect x="0" y="-8.5" width="488.5" height="8.5" class="w-S"/>
+<rect x="488.5" y="-8.5" width="61.0" height="8.5" class="w-Q"/>
+<rect x="549.5" y="-8.5" width="479.0" height="8.5" class="w-S"/>
+<rect x="1020" y="0" width="8.5" height="251" class="w-Q"/>
+<rect x="1020" y="251" width="8.5" height="8.5" class="w-S"/>
+<rect x="1020" y="459.5" width="8.5" height="238.5" class="w-S"/>
+<rect x="927.5" y="689.5" width="92.5" height="8.5" class="w-Q"/>
+<rect x="904" y="691" width="23.5" height="7" class="w-S"/>
+<rect x="904" y="698" width="8.5" height="57" class="w-S"/>
+<rect x="904" y="828" width="8.5" height="52" class="w-S"/>
+<rect x="0" y="871.5" width="151" height="8.5" class="w-S"/>
+<rect x="151" y="871.5" width="257.5" height="8.5" class="w-Q"/>
+<rect x="408.5" y="871.5" width="495.5" height="8.5" class="w-S"/>
+<rect x="0" y="251" width="385" height="8.5" class="w-S"/>
+<rect x="385" y="251" width="95" height="8.5" class="w-Q"/>
+<rect x="480" y="251" width="69.5" height="8.5" class="w-S"/>
+<rect x="480" y="0" width="8.5" height="4" class="w-S"/>
+<rect x="480" y="78" width="8.5" height="70" class="w-S"/>
+<rect x="480" y="246" width="8.5" height="5" class="w-S"/>
+<rect x="488.5" y="259.5" width="61.0" height="20.0" class="w-M"/>
+<rect x="549.5" y="0" width="8.5" height="479.5" class="w-S"/>
+<rect x="549.5" y="562.5" width="8.5" height="30.0" class="w-S"/>
+<rect x="558" y="251" width="373" height="8.5" class="w-Q"/>
+<rect x="931" y="251" width="89" height="8.5" class="w-S"/>
+<rect x="312" y="259.5" width="8.5" height="245.0" class="w-Q"/>
+<rect x="376.5" y="259.5" width="8.5" height="145.5" class="w-M"/>
+<rect x="376.5" y="405" width="61.0" height="8.5" class="w-M"/>
+<rect x="509.5" y="405" width="40.0" height="8.5" class="w-M"/>
+<rect x="424.8" y="413.5" width="8.5" height="91.0" class="w-M"/>
+<rect x="312" y="504.5" width="121.3" height="8.5" class="w-M"/>
+<rect x="379.5" y="595.5" width="8.5" height="16.0" class="w-M"/>
+<rect x="0" y="599.5" width="379.5" height="8.5" class="w-S"/>
+<rect x="342.5" y="693.5" width="37.0" height="8.5" class="w-S"/>
+<rect x="379.5" y="693.5" width="37.5" height="8.5" class="w-M"/>
+<rect x="417" y="693.5" width="70" height="8.5" class="w-Q"/>
+<rect x="487" y="693.5" width="19.5" height="8.5" class="w-M"/>
+<rect x="487" y="601" width="8.5" height="12" class="w-M"/>
+<rect x="487" y="688" width="8.5" height="5.5" class="w-M"/>
+<rect x="487" y="592.5" width="71" height="8.5" class="w-M"/>
+<rect x="558" y="592.5" width="369.5" height="8.5" class="w-S"/>
+<rect x="498" y="702" width="8.5" height="169.5" class="w-S"/>
+<rect x="408.5" y="702" width="8.5" height="169.5" class="w-M"/>
+<rect x="379.5" y="702" width="8.5" height="169.5" class="w-Q"/>
+<rect x="643.5" y="684" width="8.5" height="187.5" class="w-S"/>
+<rect x="652" y="684" width="42.5" height="8.5" class="w-S"/>
+<rect x="694.5" y="601" width="8.5" height="270.5" class="w-S"/>
+<rect x="919" y="601" width="8.5" height="5" class="w-S"/>
+<rect x="919" y="686" width="8.5" height="5" class="w-S"/>
+<line x1="0" y1="16" x2="480" y2="16" class="cl S"/>
+<text x="240.0" y="33.0" text-anchor="middle" class="ct S">480</text>
+<line x1="16" y1="0" x2="16" y2="251" class="cl S"/>
+<text transform="translate(33.0,125.5) rotate(-90)" text-anchor="middle" class="ct S">251</text>
+<line x1="558" y1="16" x2="1020" y2="16" class="cl S"/>
+<text x="789.0" y="33.0" text-anchor="middle" class="ct S">462</text>
+<line x1="574" y1="0" x2="574" y2="251" class="cl S"/>
+<text transform="translate(591.0,125.5) rotate(-90)" text-anchor="middle" class="ct S">251</text>
+<line x1="0" y1="276" x2="312" y2="276" class="cl S"/>
+<text x="156.0" y="293.0" text-anchor="middle" class="ct S">312</text>
+<line x1="16" y1="259.5" x2="16" y2="599.5" class="cl S"/>
+<text transform="translate(33.0,429.5) rotate(-90)" text-anchor="middle" class="ct S">340</text>
+<line x1="0" y1="584" x2="379.5" y2="584" class="cl S"/>
+<text x="189.75" y="601.0" text-anchor="middle" class="ct S">379,5</text>
+<line x1="0" y1="624" x2="379.5" y2="624" class="cl S"/>
+<text x="189.75" y="641.0" text-anchor="middle" class="ct S">379,5</text>
+<line x1="16" y1="608" x2="16" y2="871.5" class="cl S"/>
+<text transform="translate(33.0,739.75) rotate(-90)" text-anchor="middle" class="ct S">263,5</text>
+<line x1="558" y1="276" x2="1020" y2="276" class="cl S"/>
+<text x="789.0" y="293.0" text-anchor="middle" class="ct S">462</text>
+<line x1="574" y1="259.5" x2="574" y2="592.5" class="cl S"/>
+<text transform="translate(591.0,426.0) rotate(-90)" text-anchor="middle" class="ct S">333</text>
+<line x1="1004" y1="259.5" x2="1004" y2="459.5" class="cl M"/>
+<text transform="translate(1021.0,359.5) rotate(-90)" text-anchor="middle" class="ct M">baie 200</text>
+<line x1="927.5" y1="674" x2="1020" y2="674" class="cl M"/>
+<text x="973.75" y="691.0" text-anchor="middle" class="ct M">92,5</text>
+<line x1="703" y1="617" x2="919" y2="617" class="cl S"/>
+<text x="811.0" y="634.0" text-anchor="middle" class="ct S">216</text>
+<line x1="719" y1="601" x2="719" y2="871.5" class="cl S"/>
+<text transform="translate(736.0,736.25) rotate(-90)" text-anchor="middle" class="ct S">270,5</text>
+<line x1="703" y1="856" x2="904" y2="856" class="cl S"/>
+<text x="803.5" y="873.0" text-anchor="middle" class="ct S">201</text>
+<line x1="495.5" y1="617" x2="694.5" y2="617" class="cl S"/>
+<text x="595.0" y="634.0" text-anchor="middle" class="ct S">199</text>
+<line x1="506.5" y1="856" x2="643.5" y2="856" class="cl S"/>
+<text x="575.0" y="873.0" text-anchor="middle" class="ct S">137</text>
+<line x1="417" y1="856" x2="498" y2="856" class="cl M"/>
+<text x="457.5" y="873.0" text-anchor="middle" class="ct M">81</text>
+<line x1="433" y1="702" x2="433" y2="871.5" class="cl M"/>
+<text transform="translate(450.0,786.75) rotate(-90)" text-anchor="middle" class="ct M">169,5</text>
+<line x1="388" y1="678" x2="487" y2="678" class="cl M"/>
+<text x="437.5" y="695.0" text-anchor="middle" class="ct M">H 99</text>
+<line x1="449" y1="413.5" x2="449" y2="693.5" class="cl M"/>
+<text transform="translate(466.0,553.5) rotate(-90)" text-anchor="middle" class="ct M">280</text>
+<line x1="433.3" y1="429" x2="549.5" y2="429" class="cl M"/>
+<text x="491.4" y="446.0" text-anchor="middle" class="ct M">D 116,2</text>
+<line x1="487" y1="577" x2="549.5" y2="577" class="cl M"/>
+<text x="518.25" y="594.0" text-anchor="middle" class="ct M">E 62,5</text>
+<line x1="401" y1="259.5" x2="401" y2="405" class="cl M"/>
+<text transform="translate(418.0,332.25) rotate(-90)" text-anchor="middle" class="ct M">P 145,5</text>
+<line x1="385" y1="389" x2="549.5" y2="389" class="cl M"/>
+<text x="467.25" y="406.0" text-anchor="middle" class="ct M">U 164,5</text>
+<line x1="385" y1="275" x2="488.5" y2="275" class="cl M"/>
+<text x="436.75" y="292.0" text-anchor="middle" class="ct M">Q 103,5</text>
+<text x="240.0" y="121.5" text-anchor="middle" class="rn">Chambre 3</text>
+<text x="240.0" y="145.5" text-anchor="middle" class="ra">PV 14,65 m²</text>
+<text x="789.0" y="121.5" text-anchor="middle" class="rn">Salon alcôve</text>
+<text x="789.0" y="145.5" text-anchor="middle" class="ra">PV 10,69 m²</text>
+<text x="160" y="426" text-anchor="middle" class="rn">Chambre 2</text>
+<text x="160" y="450" text-anchor="middle" class="ra">PV 11,85 m²</text>
+<text x="189.8" y="735.8" text-anchor="middle" class="rn">Chambre 1</text>
+<text x="189.8" y="759.8" text-anchor="middle" class="ra">PV 9,94 m²</text>
+<text x="780" y="426" text-anchor="middle" class="rn">Séjour</text>
+<text x="780" y="450" text-anchor="middle" class="ra">PV 15,43 m²</text>
+<text x="808" y="741" text-anchor="middle" class="rn">Cuisine</text>
+<text x="808" y="765" text-anchor="middle" class="ra">PV 5,60 m²</text>
+<text x="600" y="644" text-anchor="middle" class="rn">Salle d'eau</text>
+<text x="600" y="668" text-anchor="middle" class="ra">PV 3,43 m²</text>
+<text x="486" y="340" text-anchor="middle" class="ra">Entrée CH3</text>
+<text x="492" y="470" text-anchor="middle" class="ra">Dégagement</text>
+<text x="468" y="790" text-anchor="middle" class="ra">WC</text>
+<text transform="translate(354.5,350) rotate(-90)" text-anchor="middle" class="ra">Dressing</text>
+<text transform="translate(525,126) rotate(-90)" text-anchor="middle" class="ra">Placards</text>
+<text x="970" y="800" text-anchor="middle" class="ra">Couloir commun</text>
+</svg>
+  </div>
+  <p class="note">Sources : référentiel de modélisation du 5 décembre 2026 (procès-verbal du 10 juillet 2025 et relevés du propriétaire) ; capture du scan Room Plan du 5 décembre 2026, 81,37 m² affichés, rangements compris ; tes réponses du 5 décembre 2026.</p>
+</section>
+
+</main>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
+<script>
+var PLAN = {"hdef":243.0,"t":8.5,"rooms":[{"id":"ch3","short":"Chambre 3","pv":14.65,"st":"S","h":null,"hue":212,"kind":"room","poly":[[0,0],[480,0],[480,251],[0,251]],"c":[240.0,125.5]},{"id":"ch3e","short":"Entrée CH3","pv":null,"st":"M","h":244.5,"hue":212,"kind":"room","poly":[[385,259.5],[488.5,259.5],[488.5,279.5],[549.5,279.5],[549.5,405],[385,405]],"c":[467,340]},{"id":"alc","short":"Salon alcôve","pv":10.69,"st":"S","h":null,"hue":28,"kind":"room","poly":[[558,0],[1020,0],[1020,251],[558,251]],"c":[789.0,125.5]},{"id":"ch2","short":"Chambre 2","pv":11.85,"st":"S","h":null,"hue":152,"kind":"room","poly":[[0,259.5],[312,259.5],[312,513],[379.5,513],[379.5,599.5],[0,599.5]],"c":[160,430]},{"id":"ch1","short":"Chambre 1","pv":9.94,"st":"S","h":null,"hue":282,"kind":"room","poly":[[0,608],[379.5,608],[379.5,871.5],[0,871.5]],"c":[189.8,739.8]},{"id":"sej","short":"Séjour","pv":15.43,"st":"S","h":null,"hue":46,"kind":"room","poly":[[558,259.5],[1020,259.5],[1020,689.5],[927.5,689.5],[927.5,592.5],[558,592.5]],"c":[780,430]},{"id":"cui","short":"Cuisine","pv":5.6,"st":"S","h":null,"hue":12,"kind":"room","poly":[[703,601],[919,601],[919,691],[904,691],[904,871.5],[703,871.5]],"c":[808,745]},{"id":"sde","short":"Salle d'eau","pv":3.43,"st":"S","h":null,"hue":188,"kind":"room","poly":[[495.5,601],[694.5,601],[694.5,684],[643.5,684],[643.5,871.5],[506.5,871.5],[506.5,693.5],[495.5,693.5]],"c":[600,648]},{"id":"wc","short":"WC","pv":1.15,"st":"M","h":238.0,"hue":246,"kind":"room","poly":[[417,702],[498,702],[498,871.5],[417,871.5]],"c":[457.5,800]},{"id":"deg","short":"Dégagement","pv":3.48,"st":"M","h":243.0,"hue":96,"kind":"room","poly":[[388,693.5],[388,513],[433.3,513],[433.3,413.5],[549.5,413.5],[549.5,592.5],[487,592.5],[487,693.5]],"c":[470,530]},{"id":"drs","short":"Dressing","pv":null,"st":"S","h":null,"hue":0,"kind":"storage","poly":[[320.5,259.5],[376.5,259.5],[376.5,413.5],[424.8,413.5],[424.8,504.5],[320.5,504.5]],"c":[348.5,372]},{"id":"plc","short":"Placards","pv":null,"st":"Q","h":null,"hue":0,"kind":"storage","poly":[[488.5,0],[549.5,0],[549.5,251],[488.5,251]],"c":[519,126]},{"id":"v1","short":"","pv":null,"st":"Q","h":null,"hue":0,"kind":"void","poly":[[652,692.5],[694.5,692.5],[694.5,871.5],[652,871.5]],"c":[673.2,782.0]},{"id":"v2","short":"","pv":null,"st":"Q","h":null,"hue":0,"kind":"void","poly":[[388,702],[408.5,702],[408.5,871.5],[388,871.5]],"c":[398.2,786.8]},{"id":"pal","short":"Couloir commun","pv":null,"st":"Q","h":null,"hue":0,"kind":"void","poly":[[912.5,698],[1028.5,698],[1028.5,880],[912.5,880]],"c":[970.5,789.0]}],"pieces":[{"x0":-8.5,"x1":0,"y0":-8.5,"y1":176,"k":"wall","st":"S","label":"","a":"y"},{"x0":-8.5,"x1":0,"y0":176,"y1":241,"k":"win","st":"S","label":"Fenêtre CH3","a":"y"},{"x0":-8.5,"x1":0,"y0":241,"y1":287,"k":"wall","st":"S","label":"","a":"y"},{"x0":-8.5,"x1":0,"y0":287,"y1":364,"k":"win","st":"S","label":"Fenêtre CH2","a":"y"},{"x0":-8.5,"x1":0,"y0":364,"y1":805,"k":"wall","st":"S","label":"","a":"y"},{"x0":-8.5,"x1":0,"y0":805,"y1":866,"k":"win","st":"S","label":"Fenêtre CH1","a":"y"},{"x0":-8.5,"x1":0,"y0":866,"y1":880,"k":"wall","st":"S","label":"","a":"y"},{"x0":0,"x1":488.5,"y0":-8.5,"y1":0,"k":"wall","st":"S","label":"","a":"x"},{"x0":488.5,"x1":549.5,"y0":-8.5,"y1":0,"k":"wall","st":"Q","label":"","a":"x"},{"x0":549.5,"x1":1028.5,"y0":-8.5,"y1":0,"k":"wall","st":"S","label":"","a":"x"},{"x0":1020,"x1":1028.5,"y0":0,"y1":251,"k":"q","st":"Q","label":"Fenêtre alcôve : position ?","a":"y"},{"x0":1020,"x1":1028.5,"y0":251,"y1":259.5,"k":"wall","st":"S","label":"","a":"y"},{"x0":1020,"x1":1028.5,"y0":259.5,"y1":459.5,"k":"win","st":"M","label":"Baie vitrée 200","a":"y"},{"x0":1020,"x1":1028.5,"y0":459.5,"y1":698,"k":"wall","st":"S","label":"","a":"y"},{"x0":927.5,"x1":1020,"y0":689.5,"y1":698,"k":"entry","st":"Q","label":"Porte d'entrée ?","a":"x"},{"x0":904,"x1":927.5,"y0":691,"y1":698,"k":"wall","st":"S","label":"","a":"x"},{"x0":904,"x1":912.5,"y0":698,"y1":755,"k":"wall","st":"S","label":"","a":"y"},{"x0":904,"x1":912.5,"y0":755,"y1":828,"k":"win","st":"S","label":"Fenêtre cuisine","a":"y"},{"x0":904,"x1":912.5,"y0":828,"y1":880,"k":"wall","st":"S","label":"","a":"y"},{"x0":0,"x1":151,"y0":871.5,"y1":880,"k":"wall","st":"S","label":"","a":"x"},{"x0":151,"x1":408.5,"y0":871.5,"y1":880,"k":"wall","st":"Q","label":"","a":"x"},{"x0":408.5,"x1":904,"y0":871.5,"y1":880,"k":"wall","st":"S","label":"","a":"x"},{"x0":0,"x1":385,"y0":251,"y1":259.5,"k":"wall","st":"S","label":"","a":"x"},{"x0":385,"x1":480,"y0":251,"y1":259.5,"k":"q","st":"Q","label":"Passage vers la chambre ?","a":"x"},{"x0":480,"x1":549.5,"y0":251,"y1":259.5,"k":"wall","st":"S","label":"","a":"x"},{"x0":480,"x1":488.5,"y0":0,"y1":4,"k":"wall","st":"S","label":"","a":"y"},{"x0":480,"x1":488.5,"y0":4,"y1":78,"k":"door","st":"S","label":"Placard","a":"y"},{"x0":480,"x1":488.5,"y0":78,"y1":148,"k":"wall","st":"S","label":"","a":"y"},{"x0":480,"x1":488.5,"y0":148,"y1":246,"k":"door","st":"S","label":"Placard","a":"y"},{"x0":480,"x1":488.5,"y0":246,"y1":251,"k":"wall","st":"S","label":"","a":"y"},{"x0":488.5,"x1":549.5,"y0":259.5,"y1":279.5,"k":"wall","st":"M","label":"","a":"x"},{"x0":549.5,"x1":558,"y0":0,"y1":479.5,"k":"wall","st":"S","label":"","a":"y"},{"x0":549.5,"x1":558,"y0":479.5,"y1":562.5,"k":"open","st":"M","label":"Ouverture séjour 83","a":"y"},{"x0":549.5,"x1":558,"y0":562.5,"y1":592.5,"k":"wall","st":"S","label":"","a":"y"},{"x0":558,"x1":931,"y0":251,"y1":259.5,"k":"q","st":"Q","label":"Ouverture alcôve : largeur ?","a":"x"},{"x0":931,"x1":1020,"y0":251,"y1":259.5,"k":"wall","st":"S","label":"","a":"x"},{"x0":312,"x1":320.5,"y0":259.5,"y1":504.5,"k":"q","st":"Q","label":"Portes du dressing ?","a":"y"},{"x0":376.5,"x1":385,"y0":259.5,"y1":405,"k":"wall","st":"M","label":"","a":"y"},{"x0":376.5,"x1":437.5,"y0":405,"y1":413.5,"k":"wall","st":"M","label":"","a":"x"},{"x0":437.5,"x1":509.5,"y0":405,"y1":413.5,"k":"door","st":"S","label":"Porte CH3","a":"x"},{"x0":509.5,"x1":549.5,"y0":405,"y1":413.5,"k":"wall","st":"M","label":"","a":"x"},{"x0":424.8,"x1":433.3,"y0":413.5,"y1":504.5,"k":"wall","st":"M","label":"","a":"y"},{"x0":312,"x1":433.3,"y0":504.5,"y1":513,"k":"wall","st":"M","label":"","a":"x"},{"x0":379.5,"x1":388,"y0":513,"y1":595.5,"k":"door","st":"M","label":"Porte CH2 82,5","a":"y"},{"x0":379.5,"x1":388,"y0":595.5,"y1":611.5,"k":"wall","st":"M","label":"","a":"y"},{"x0":379.5,"x1":388,"y0":611.5,"y1":693.5,"k":"door","st":"M","label":"Porte bleue 82","a":"y"},{"x0":0,"x1":379.5,"y0":599.5,"y1":608,"k":"wall","st":"S","label":"","a":"x"},{"x0":342.5,"x1":379.5,"y0":693.5,"y1":702,"k":"wall","st":"S","label":"","a":"x"},{"x0":379.5,"x1":417,"y0":693.5,"y1":702,"k":"wall","st":"M","label":"","a":"x"},{"x0":417,"x1":487,"y0":693.5,"y1":702,"k":"q","st":"Q","label":"Porte WC ?","a":"x"},{"x0":487,"x1":506.5,"y0":693.5,"y1":702,"k":"wall","st":"M","label":"","a":"x"},{"x0":487,"x1":495.5,"y0":601,"y1":613,"k":"wall","st":"M","label":"","a":"y"},{"x0":487,"x1":495.5,"y0":613,"y1":688,"k":"door","st":"S","label":"Porte salle d'eau","a":"y"},{"x0":487,"x1":495.5,"y0":688,"y1":693.5,"k":"wall","st":"M","label":"","a":"y"},{"x0":487,"x1":558,"y0":592.5,"y1":601,"k":"wall","st":"M","label":"","a":"x"},{"x0":558,"x1":927.5,"y0":592.5,"y1":601,"k":"wall","st":"S","label":"","a":"x"},{"x0":498,"x1":506.5,"y0":702,"y1":871.5,"k":"wall","st":"S","label":"","a":"y"},{"x0":408.5,"x1":417,"y0":702,"y1":871.5,"k":"wall","st":"M","label":"","a":"y"},{"x0":379.5,"x1":388,"y0":702,"y1":871.5,"k":"wall","st":"Q","label":"","a":"y"},{"x0":643.5,"x1":652,"y0":684,"y1":871.5,"k":"wall","st":"S","label":"","a":"y"},{"x0":652,"x1":694.5,"y0":684,"y1":692.5,"k":"wall","st":"S","label":"","a":"x"},{"x0":694.5,"x1":703,"y0":601,"y1":871.5,"k":"wall","st":"S","label":"","a":"y"},{"x0":919,"x1":927.5,"y0":601,"y1":606,"k":"wall","st":"S","label":"","a":"y"},{"x0":919,"x1":927.5,"y0":606,"y1":686,"k":"door","st":"S","label":"Porte cuisine","a":"y"},{"x0":919,"x1":927.5,"y0":686,"y1":691,"k":"wall","st":"S","label":"","a":"y"}],"cotes":[[0,16,480,16,"480","S"],[16,0,16,251,"251","S"],[558,16,1020,16,"462","S"],[574,0,574,251,"251","S"],[0,276,312,276,"312","S"],[16,259.5,16,599.5,"340","S"],[0,584,379.5,584,"379,5","S"],[0,624,379.5,624,"379,5","S"],[16,608,16,871.5,"263,5","S"],[558,276,1020,276,"462","S"],[574,259.5,574,592.5,"333","S"],[1004,259.5,1004,459.5,"baie 200","M"],[927.5,674,1020,674,"92,5","M"],[703,617,919,617,"216","S"],[719,601,719,871.5,"270,5","S"],[703,856,904,856,"201","S"],[495.5,617,694.5,617,"199","S"],[506.5,856,643.5,856,"137","S"],[417,856,498,856,"81","M"],[433,702,433,871.5,"169,5","M"],[388,678,487,678,"H 99","M"],[449,413.5,449,693.5,"280","M"],[433.3,429,549.5,429,"D 116,2","M"],[487,577,549.5,577,"E 62,5","M"],[401,259.5,401,405,"P 145,5","M"],[385,389,549.5,389,"U 164,5","M"],[385,275,488.5,275,"Q 103,5","M"]],"zones":[{"id":"z1","label":"Zone 1","poly":[[927.5,589.5],[1020,589.5],[1020,678.5],[927.5,678.5]],"h":null,"c":[974,634]},{"id":"z2","label":"Zone 2","poly":[[927.5,589.5],[927.5,259.5],[1010,259.5],[1010,459.5],[1020,459.5],[1020,589.5]],"h":null,"c":[968,370]},{"id":"z3","label":"Zone 3 · 243","poly":[[388,693.5],[388,513],[433.3,513],[433.3,413.5],[549.5,413.5],[549.5,592.5],[487,592.5],[487,693.5]],"h":243.0,"c":[467.3,548.9]},{"id":"z4","label":"Zone 4 · 244,5","poly":[[385,259.5],[488.5,259.5],[488.5,279.5],[549.5,279.5],[549.5,405],[385,405]],"h":244.5,"c":[464.5,335.6]},{"id":"z5","label":"Zone 5 · 238","poly":[[417,702],[498,702],[498,871.5],[417,871.5]],"h":238.0,"c":[457.5,786.8]}]};
+(function () {
+  'use strict';
+  var view = document.getElementById('viewer');
+  var canvas = document.getElementById('scene');
+  var labelsEl = document.getElementById('labels');
+  var nogl = document.getElementById('nogl');
+  function $(id) { return document.getElementById(id); }
+  if (!window.THREE || !THREE.OrbitControls) { nogl.hidden = false; $('e-save').textContent = "La vue 3D n'a pas pu se charger : le câblage ne peut pas être saisi sur cet appareil."; return; }
+  var renderer;
+  try { renderer = new THREE.WebGLRenderer({ canvas: canvas, antialias: true, alpha: true }); }
+  catch (e) { nogl.hidden = false; return; }
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+
+  var CX = 510, CY = 436;
+  function X(v) { return (v - CX) / 100; }
+  function Z(v) { return (v - CY) / 100; }
+  var HDEF = PLAN.hdef / 100;
+
+  var scene = new THREE.Scene();
+  var cam = new THREE.OrthographicCamera(-8, 8, 6, -6, 0.1, 300);
+  var pcam = new THREE.PerspectiveCamera(74, 1, 0.05, 120);
+  pcam.rotation.order = 'YXZ';
+  var ctl = new THREE.OrbitControls(cam, canvas);
+  ctl.enableDamping = false;
+  ctl.screenSpacePanning = true;
+  ctl.minZoom = 0.6; ctl.maxZoom = 12;
+  ctl.maxPolarAngle = Math.PI / 2 - 0.03;
+  var TARGET = new THREE.Vector3(0, 0.5, 0);
+
+  scene.add(new THREE.HemisphereLight(0xffffff, 0x8794a0, 0.92));
+  var sun = new THREE.DirectionalLight(0xffffff, 0.5);
+  sun.position.set(-5, 9, 3);
+  scene.add(sun);
+
+  var ST = ['M', 'S', 'Q'];
+  var mat = { side: {}, top: {}, ghost: {}, cote: {} };
+  ST.forEach(function (s) {
+    mat.side[s] = new THREE.MeshLambertMaterial();
+    mat.top[s] = new THREE.MeshBasicMaterial();
+    mat.ghost[s] = new THREE.MeshBasicMaterial({ transparent: true, opacity: 0.12, depthWrite: false });
+    mat.cote[s] = new THREE.LineBasicMaterial();
+  });
+  mat.side.Q.transparent = true; mat.side.Q.opacity = 0.6; mat.side.Q.side = THREE.DoubleSide;
+  var edgeMat = new THREE.LineBasicMaterial({ transparent: true, opacity: 0.5 });
+  var glassMat = new THREE.MeshBasicMaterial({ transparent: true, opacity: 0.36, depthWrite: false, side: THREE.DoubleSide });
+  var glassLine = new THREE.LineBasicMaterial();
+  var sillMat = new THREE.MeshBasicMaterial();
+  var thrDoor = new THREE.MeshBasicMaterial();
+  var thrOpen = new THREE.MeshBasicMaterial({ transparent: true, opacity: 0.5 });
+  var zoneMat = new THREE.LineBasicMaterial();
+  var doorMat = new THREE.MeshLambertMaterial({ transparent: true });
+  var knobMat = new THREE.MeshBasicMaterial();
+  var knobs = [], entry = null;
+
+  var unit = new THREE.BoxGeometry(1, 1, 1);
+  var unitEdges = new THREE.EdgesGeometry(unit);
+  var walls = [];
+  var ghostGroup = new THREE.Group(); scene.add(ghostGroup);
+
+  PLAN.pieces.forEach(function (p) {
+    var dx = (p.x1 - p.x0) / 100, dz = (p.y1 - p.y0) / 100;
+    var cx = X((p.x0 + p.x1) / 2), cz = Z((p.y0 + p.y1) / 2);
+    if (p.k === 'wall' || p.k === 'q' || p.k === 'entry') {
+      var sd = p.k === 'entry' ? doorMat : mat.side[p.st === 'Q' ? 'Q' : 'M'], tp = mat.top[p.st];
+      var solid = new THREE.Mesh(unit, [sd, sd, tp, sd, sd, sd]);
+      solid.add(new THREE.LineSegments(unitEdges, edgeMat));
+      var ghost = new THREE.Mesh(unit, mat.ghost[p.st]);
+      scene.add(solid); ghostGroup.add(ghost);
+      walls.push({ solid: solid, ghost: ghost, dx: dx, dz: dz, cx: cx, cz: cz, h: HDEF });
+      if (p.k === 'entry') {
+        entry = { x: (p.x0 + p.x1) / 2, y: (p.y0 + p.y1) / 2 };
+        [-1, 1].forEach(function (sgn) {
+          var kb = new THREE.Mesh(new THREE.SphereGeometry(0.035, 12, 10), knobMat);
+          kb.position.set(cx, 1.05, cz + sgn * (dz / 2 + 0.035));
+          scene.add(kb); knobs.push(kb);
+        });
+      }
+    } else if (p.k === 'win') {
+      var g = new THREE.Mesh(unit, glassMat);
+      if (p.a === 'y') { g.scale.set(0.03, HDEF, dz); } else { g.scale.set(dx, HDEF, 0.03); }
+      g.position.set(cx, HDEF / 2, cz);
+      g.add(new THREE.LineSegments(unitEdges, glassLine));
+      scene.add(g);
+      var sill = new THREE.Mesh(unit, sillMat);
+      sill.scale.set(dx, 0.02, dz); sill.position.set(cx, 0.01, cz);
+      scene.add(sill);
+    } else {
+      var t = new THREE.Mesh(unit, p.k === 'door' ? thrDoor : thrOpen);
+      t.scale.set(dx, 0.015, dz); t.position.set(cx, 0.0075, cz);
+      scene.add(t);
+    }
+  });
+
+  var floors = [];
+  PLAN.rooms.forEach(function (r) {
+    var sh = new THREE.Shape(r.poly.map(function (q) { return new THREE.Vector2(X(q[0]), Z(q[1])); }));
+    var geo = new THREE.ShapeGeometry(sh);
+    geo.rotateX(Math.PI / 2);
+    var m = new THREE.Mesh(geo, new THREE.MeshBasicMaterial({ side: THREE.DoubleSide }));
+    scene.add(m);
+    floors.push({ mesh: m, room: r });
+  });
+
+  // ---------- étiquettes HTML projetées ----------
+  var labs = [];
+  var layers = { rooms: true, cotes: false, zones: false, elec: true, walk: true };
+  function fr(n, d) { return n.toFixed(d).replace('.', ','); }
+  function pushLabel(d, cls, layer, wx, wy, wz, min) {
+    d.className = 'lab ' + cls;
+    d.hidden = true;
+    labelsEl.appendChild(d);
+    var L = { el: d, layer: layer, min: min || 0, shown: false, p: new THREE.Vector3(wx, wy, wz), px: wx * 100 + CX, py: wz * 100 + CY };
+    labs.push(L);
+    return L;
+  }
+  function addLabel(html, cls, layer, x, y, z, min) {
+    var d = document.createElement('div');
+    d.innerHTML = html;
+    return pushLabel(d, cls, layer, X(x), z || 0, Z(y), min);
+  }
+  function addTextLabel(text, cls, layer, x, y, z, min) {
+    var d = document.createElement('div');
+    d.textContent = text;
+    return pushLabel(d, cls, layer, X(x), z || 0, Z(y), min);
+  }
+  PLAN.rooms.forEach(function (r) {
+    if (!r.short) { return; }
+    var big = r.pv != null && r.pv >= 9;
+    var min = big ? 0 : (r.kind === 'storage' || r.kind === 'void' ? 44 : (r.pv != null ? 18 : 34));
+    addLabel('<b>' + r.short + '</b>' + (r.pv != null ? '<span>PV ' + fr(r.pv, 2) + ' m²</span>' : ''),
+      'room' + (big ? '' : ' small'), 'rooms', r.c[0], r.c[1], 0.02, min);
+  });
+
+  var coteGroup = new THREE.Group(); coteGroup.visible = false; scene.add(coteGroup);
+  PLAN.cotes.forEach(function (c) {
+    var geo = new THREE.BufferGeometry().setFromPoints([
+      new THREE.Vector3(X(c[0]), 0.03, Z(c[1])), new THREE.Vector3(X(c[2]), 0.03, Z(c[3]))]);
+    coteGroup.add(new THREE.Line(geo, mat.cote[c[5]]));
+    var len = Math.abs(c[2] - c[0]) + Math.abs(c[3] - c[1]);
+    addLabel(c[4], 'cote ' + c[5], 'cotes', (c[0] + c[2]) / 2, (c[1] + c[3]) / 2, 0.03, len >= 200 ? 0 : 42);
+  });
+  PLAN.pieces.forEach(function (p) {
+    if (p.k === 'wall' || !p.label) { return; }
+    addLabel(p.label, 'cote ' + p.st, 'cotes', (p.x0 + p.x1) / 2, (p.y0 + p.y1) / 2, 0.03, 42);
+    if (p.k !== 'win') { addLabel(p.label, 'cote ' + p.st, 'walk', (p.x0 + p.x1) / 2, (p.y0 + p.y1) / 2, 1.3, 0); }
+  });
+
+  var zoneGroup = new THREE.Group(); zoneGroup.visible = false; scene.add(zoneGroup);
+  PLAN.zones.forEach(function (z) {
+    function loop(h) {
+      var pts = z.poly.map(function (q) { return new THREE.Vector3(X(q[0]), h, Z(q[1])); });
+      zoneGroup.add(new THREE.LineLoop(new THREE.BufferGeometry().setFromPoints(pts), zoneMat));
+    }
+    loop(0.04);
+    if (z.h) {
+      loop(z.h / 100);
+      z.poly.forEach(function (q) {
+        zoneGroup.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints([
+          new THREE.Vector3(X(q[0]), 0.04, Z(q[1])), new THREE.Vector3(X(q[0]), z.h / 100, Z(q[1]))]), zoneMat));
+      });
+    }
+    addLabel(z.label, 'zone', 'zones', z.c[0], z.c[1], z.h ? z.h / 100 : 0.04);
+  });
+
+  // ---------- thème ----------
+  function css(n) { return getComputedStyle(document.documentElement).getPropertyValue(n).trim(); }
+  function applyTheme() {
+    ST.forEach(function (s) {
+      var c = css('--' + s.toLowerCase());
+      mat.top[s].color.set(c); mat.ghost[s].color.set(c); mat.cote[s].color.set(s === 'M' ? css('--accent') : c);
+    });
+    mat.side.M.color.set(css('--side')); mat.side.S.color.set(css('--side')); mat.side.Q.color.set(css('--qside'));
+    edgeMat.color.set(css('--edge'));
+    glassMat.color.set(css('--glass')); glassLine.color.set(css('--glass')); sillMat.color.set(css('--glass'));
+    thrDoor.color.set(css('--accent')); thrOpen.color.set(css('--accent')); zoneMat.color.set(css('--accent'));
+    doorMat.color.set(css('--door')); knobMat.color.set(css('--ink'));
+    var fs = parseFloat(css('--fs')) / 100, fl = parseFloat(css('--fl')) / 100;
+    floors.forEach(function (f) {
+      var r = f.room, col = f.mesh.material.color;
+      if (r.kind === 'void') { col.set(css('--void')); }
+      else if (r.kind === 'storage') { col.set(css('--store')); }
+      else { col.setHSL(r.hue / 360, fs, fl); }
+    });
+    render();
+  }
+
+  // ---------- coupe des murs ----------
+  var cutEl = $('cut'), cutLab = $('cut-lab');
+  var ghostOn = true, forceFull = false;
+  function setCut() {
+    var c = forceFull ? HDEF : parseFloat(cutEl.value) / 100;
+    walls.forEach(function (w) {
+      var hs = Math.min(c, w.h), rest = w.h - hs;
+      w.solid.scale.set(w.dx, hs, w.dz); w.solid.position.set(w.cx, hs / 2, w.cz);
+      if (rest > 0.005) {
+        w.ghost.visible = true;
+        w.ghost.scale.set(w.dx, rest, w.dz); w.ghost.position.set(w.cx, hs + rest / 2, w.cz);
+      } else { w.ghost.visible = false; }
+    });
+    ghostGroup.visible = ghostOn && !forceFull;
+    knobs.forEach(function (kb) { kb.visible = c >= 1.1; });
+    var cc = parseFloat(cutEl.value) / 100;
+    cutLab.textContent = cc >= HDEF - 0.005 ? 'Murs à leur hauteur réelle, 243 cm' : "Murs pleins jusqu'à " + Math.round(cc * 100) + ' cm';
+    render();
+  }
+
+  // ---------- câblage : données ----------
+  var TYPES = {
+    prise: { n: 'Prise', h: 0.30, wall: true, s: [0.10, 0.10, 0.10] },
+    appareil: { n: 'Appareil', h: 0.60, wall: true, s: [0.16, 0.16, 0.16] },
+    inter: { n: 'Interrupteur', h: 1.10, wall: true, s: [0.09, 0.13, 0.09] },
+    tableau: { n: 'Tableau électrique', h: 1.50, wall: true, s: [0.30, 0.45, 0.30] },
+    lum: { n: 'Lumière', h: 2.34, s: [0.18, 0.18, 0.18] },
+    spot: { n: 'Spot', h: 2.40, s: [0.07, 0.03, 0.07] },
+    boite: { n: 'Boîte de dérivation', h: 2.38, s: [0.13, 0.07, 0.13] }
+  };
+  var LEVELS = { plafond: 2.40, mi: 1.10, sol: 0.05 };
+  var LEVEL_NAMES = { plafond: 'au plafond', mi: 'à mi-hauteur', sol: 'au sol' };
+  var DEFAULT_CIRCUITS = [
+    { id: 'ecl', name: 'Éclairage', color: '#d4a900' }, { id: 'pri', name: 'Prises', color: '#2a7de1' },
+    { id: 'll', name: 'Lave-linge', color: '#a559d0' }, { id: 'lv', name: 'Lave-vaisselle', color: '#00a0a8' },
+    { id: 'four', name: 'Four', color: '#d1453b' }, { id: 'plq', name: 'Plaques de cuisson', color: '#e0559b' },
+    { id: 'clim', name: 'Climatisation', color: '#1f9d55' }, { id: 'aut', name: 'Autre', color: '#6b7c8a' }];
+  var EXTRA_COLORS = ['#8a5a2b', '#3f51b5', '#7cb342', '#ff7043', '#00897b', '#5d4037'];
+  function clone(o) { return JSON.parse(JSON.stringify(o)); }
+  var elec = { v: 1, points: [], cables: [], circuits: clone(DEFAULT_CIRCUITS) };
+  var draft = null, history = [], dirty = false;
+  function uid() { return Date.now().toString(36) + Math.random().toString(36).slice(2, 7); }
+  function num(v) { return typeof v === 'number' && isFinite(v); }
+  function circ(id) {
+    for (var i = 0; i < elec.circuits.length; i++) { if (elec.circuits[i].id === id) { return elec.circuits[i]; } }
+    return { id: 'aut', name: 'Autre', color: '#6b7c8a' };
+  }
+  function sanitize(d) {
+    var o = { v: 1, points: [], cables: [], circuits: [] };
+    if (!d || typeof d !== 'object') { return null; }
+    (Array.isArray(d.circuits) ? d.circuits : []).slice(0, 40).forEach(function (c) {
+      if (c && typeof c.id === 'string' && typeof c.name === 'string') {
+        o.circuits.push({ id: c.id.slice(0, 24), name: c.name.slice(0, 40), color: /^#[0-9a-fA-F]{6}$/.test(c.color) ? c.color : '#6b7c8a' });
+      }
+    });
+    if (!o.circuits.length) { o.circuits = clone(DEFAULT_CIRCUITS); }
+    (Array.isArray(d.points) ? d.points : []).slice(0, 600).forEach(function (p) {
+      if (p && TYPES[p.type] && num(p.x) && num(p.y)) {
+        var q = { id: String(p.id || uid()).slice(0, 24), type: p.type, x: p.x, y: p.y, circuit: String(p.circuit || 'aut').slice(0, 24) };
+        if (typeof p.label === 'string' && p.label) { q.label = p.label.slice(0, 60); }
+        o.points.push(q);
+      }
+    });
+    (Array.isArray(d.cables) ? d.cables : []).slice(0, 300).forEach(function (c) {
+      if (!c || !Array.isArray(c.pts)) { return; }
+      var pts = c.pts.filter(function (q) { return Array.isArray(q) && num(q[0]) && num(q[1]); }).slice(0, 60).map(function (q) { return [q[0], q[1]]; });
+      if (pts.length < 2) { return; }
+      o.cables.push({ id: String(c.id || uid()).slice(0, 24), circuit: String(c.circuit || 'aut').slice(0, 24), level: LEVELS[c.level] ? c.level : 'plafond', pts: pts });
+    });
+    return o;
+  }
+
+  // ---------- câblage : rendu 3D ----------
+  var elecGroup = new THREE.Group(); scene.add(elecGroup);
+  var gSph = new THREE.SphereGeometry(0.5, 16, 12), gCyl = new THREE.CylinderGeometry(1, 1, 1, 10);
+  var UP = new THREE.Vector3(0, 1, 0);
+  var meshMats = {}, lineMats = {}, marks = [], segs = [], lastScale = -1;
+  function meshMat(c) { return meshMats[c] || (meshMats[c] = new THREE.MeshBasicMaterial({ color: c })); }
+  function lineMat(c) { return lineMats[c] || (lineMats[c] = new THREE.LineBasicMaterial({ color: c })); }
+  function nearPoint(q, tol) {
+    var best = null, bd = tol;
+    elec.points.forEach(function (p) { var d = Math.hypot(p.x - q[0], p.y - q[1]); if (d <= bd) { bd = d; best = p; } });
+    return best;
+  }
+  function addSeg(a, b, m) {
+    var d = new THREE.Vector3().subVectors(b, a), len = d.length();
+    if (len < 1e-4) { return; }
+    var s = new THREE.Mesh(gCyl, m);
+    s.position.copy(a).addScaledVector(d, 0.5);
+    s.quaternion.setFromUnitVectors(UP, d.normalize());
+    s.userData.len = len;
+    elecGroup.add(s); segs.push(s);
+  }
+  function drawCable(cb, isDraft) {
+    var h = LEVELS[cb.level] || LEVELS.plafond, m = meshMat(circ(cb.circuit).color);
+    var pts = cb.pts.map(function (q) { return new THREE.Vector3(X(q[0]), h, Z(q[1])); });
+    if (!isDraft) {
+      var a = nearPoint(cb.pts[0], 20), b = nearPoint(cb.pts[cb.pts.length - 1], 20);
+      if (a) { pts.unshift(new THREE.Vector3(X(a.x), h, Z(a.y))); pts.unshift(new THREE.Vector3(X(a.x), TYPES[a.type].h, Z(a.y))); }
+      if (b) { pts.push(new THREE.Vector3(X(b.x), h, Z(b.y))); pts.push(new THREE.Vector3(X(b.x), TYPES[b.type].h, Z(b.y))); }
+    }
+    for (var i = 0; i < pts.length - 1; i++) { addSeg(pts[i], pts[i + 1], m); }
+    if (isDraft) {
+      cb.pts.forEach(function (q) {
+        var k = new THREE.Mesh(gSph, m); k.position.set(X(q[0]), h, Z(q[1])); k.userData.s = [0.08, 0.08, 0.08];
+        elecGroup.add(k); marks.push(k);
+      });
+    }
+  }
+  function rebuildElec() {
+    while (elecGroup.children.length) {
+      var o = elecGroup.children[elecGroup.children.length - 1];
+      elecGroup.remove(o);
+      if (o.userData.own) { o.geometry.dispose(); }
+    }
+    marks = []; segs = []; lastScale = -1;
+    labs = labs.filter(function (L) { if (L.layer === 'elec') { labelsEl.removeChild(L.el); return false; } return true; });
+    elec.points.forEach(function (p) {
+      var T = TYPES[p.type], c = circ(p.circuit).color;
+      var m = new THREE.Mesh(p.type === 'lum' ? gSph : (p.type === 'spot' ? gCyl : unit), meshMat(c));
+      m.userData.s = T.s;
+      m.position.set(X(p.x), T.h, Z(p.y));
+      elecGroup.add(m); marks.push(m);
+      var g = new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(X(p.x), 0.02, Z(p.y)), new THREE.Vector3(X(p.x), T.h, Z(p.y))]);
+      var ln = new THREE.Line(g, lineMat(c)); ln.userData.own = true;
+      elecGroup.add(ln);
+      var named = p.type === 'appareil' || p.type === 'tableau';
+      addTextLabel(p.label || T.n, 'el', 'elec', p.x, p.y, T.h + 0.14, named ? 0 : 42);
+    });
+    elec.cables.forEach(function (cb) { drawCable(cb, false); });
+    if (draft && draft.pts.length) { drawCable(draft, true); }
+    render();
+  }
+  function scaleElec(ppm) {
+    var k = Math.max(1, 90 / ppm), r = Math.max(0.015, 1.3 / ppm);
+    if (Math.abs(ppm - lastScale) < 0.02 * ppm) { return; }
+    lastScale = ppm;
+    marks.forEach(function (m) { var s = m.userData.s; m.scale.set(s[0] * k, s[1] * k, s[2] * k); });
+    segs.forEach(function (s) { s.scale.set(r, s.userData.len, r); });
+  }
+
+  // ---------- rendu ----------
+  var walking = false;
+  var v = new THREE.Vector3(), v2 = new THREE.Vector3();
+  var OCC = PLAN.pieces.filter(function (p) { return p.k === 'wall' || p.k === 'win'; });
+  var ENTRY = PLAN.pieces.filter(function (p) { return p.k === 'entry'; });
+  function segHits(ax, ay, bx, by, r) {
+    var t0 = 0, t1 = 1, dx = bx - ax, dy = by - ay;
+    function clip(p, q) {
+      if (p === 0) { return q >= 0; }
+      var t = q / p;
+      if (p < 0) { if (t > t1) { return false; } if (t > t0) { t0 = t; } }
+      else { if (t < t0) { return false; } if (t < t1) { t1 = t; } }
+      return true;
+    }
+    return clip(-dx, ax - r.x0) && clip(dx, r.x1 - ax) && clip(-dy, ay - r.y0) && clip(dy, r.y1 - ay) && t0 <= t1;
+  }
+  function hiddenByWall(ax, ay, bx, by) {
+    var d = Math.hypot(bx - ax, by - ay), i;
+    if (d < 20) { return false; }
+    bx -= (bx - ax) / d * 14; by -= (by - ay) / d * 14;
+    for (i = 0; i < OCC.length; i++) { if (segHits(ax, ay, bx, by, OCC[i])) { return true; } }
+    if (doorMat.opacity > 0.6) { for (i = 0; i < ENTRY.length; i++) { if (segHits(ax, ay, bx, by, ENTRY[i])) { return true; } } }
+    return false;
+  }
+  function render() {
+    var c = walking ? pcam : cam;
+    var w = view.clientWidth, h = view.clientHeight;
+    var ppm = walking ? 600 : w / (cam.right - cam.left) * cam.zoom;
+    scaleElec(ppm);
+    renderer.render(scene, c);
+    labelsEl.classList.toggle('detail', !walking && ppm >= 38);
+    for (var i = 0; i < labs.length; i++) {
+      var L = labs[i], on;
+      if (walking) {
+        on = L.layer === 'walk' || ((L.layer === 'rooms' || L.layer === 'elec') && layers[L.layer]);
+        if (on) {
+          v2.copy(L.p).applyMatrix4(pcam.matrixWorldInverse);
+          on = v2.z < -0.25 && v2.length() < (L.layer === 'rooms' ? 7 : 5) && !hiddenByWall(pos.x, pos.y, L.px, L.py);
+        }
+      } else {
+        on = L.layer !== 'walk' && layers[L.layer] && ppm >= L.min;
+      }
+      if (on !== L.shown) { L.shown = on; L.el.hidden = !on; }
+      if (!on) { continue; }
+      v.copy(L.p).project(c);
+      L.el.style.transform = 'translate(-50%,-50%) translate(' + ((v.x * 0.5 + 0.5) * w).toFixed(1) + 'px,' + ((-v.y * 0.5 + 0.5) * h).toFixed(1) + 'px)';
+    }
+  }
+  function resize() {
+    var w = view.clientWidth, h = view.clientHeight;
+    if (!w || !h) { return; }
+    renderer.setSize(w, h, false);
+    var asp = w / h, vh = Math.max(10.2, 14.3 / asp);
+    cam.left = -vh * asp / 2; cam.right = vh * asp / 2; cam.top = vh / 2; cam.bottom = -vh / 2;
+    cam.updateProjectionMatrix();
+    pcam.aspect = asp; pcam.fov = asp < 1 ? 84 : 68; pcam.updateProjectionMatrix();
+    render();
+  }
+  var POL = Math.acos(1 / Math.sqrt(3));
+  function iso() {
+    exitWalk();
+    var r = 40, az = Math.PI / 4;
+    ctl.target.copy(TARGET);
+    cam.position.set(TARGET.x + r * Math.sin(POL) * Math.sin(az), TARGET.y + r * Math.cos(POL), TARGET.z + r * Math.sin(POL) * Math.cos(az));
+    cam.zoom = 1; cam.updateProjectionMatrix(); ctl.update(); render();
+  }
+  function topView() {
+    exitWalk();
+    ctl.target.copy(TARGET);
+    cam.position.set(TARGET.x, TARGET.y + 40, TARGET.z + 0.001);
+    cam.zoom = 1; cam.updateProjectionMatrix(); ctl.update(); render();
+  }
+  function rotate() {
+    exitWalk();
+    var off = cam.position.clone().sub(ctl.target);
+    off.applyAxisAngle(UP, Math.PI / 2);
+    cam.position.copy(ctl.target).add(off);
+    ctl.update(); render();
+  }
+
+  // ---------- visite immersive ----------
+  var walkEl = $('walk'), joyEl = $('joy'), knob = joyEl.firstElementChild, gotoEl = $('goto'), hintEl = document.querySelector('.walk-hint');
+  var SOLID = PLAN.pieces.filter(function (p) { return p.k === 'wall' || p.k === 'win'; });
+  var START = { x: 974, y: 850 };
+  var pos = { x: START.x, y: START.y }, yaw = 0, pitch = 0, joy = { x: 0, y: 0 }, keys = {}, lastT = 0, look = null, joyId = null;
+  function blocked(x, y) {
+    var r = 18;
+    for (var i = 0; i < SOLID.length; i++) {
+      var p = SOLID[i];
+      if (x > p.x0 - r && x < p.x1 + r && y > p.y0 - r && y < p.y1 + r) { return true; }
+    }
+    return false;
+  }
+  function placeCam() {
+    pcam.position.set(X(pos.x), 1.6, Z(pos.y));
+    pcam.rotation.set(pitch, yaw, 0);
+    pcam.updateMatrixWorld();
+  }
+  var opt0 = document.createElement('option'); opt0.value = 'start'; opt0.textContent = "Devant la porte d'entrée"; gotoEl.appendChild(opt0);
+  PLAN.rooms.forEach(function (r) {
+    if (r.kind !== 'room') { return; }
+    var o = document.createElement('option'); o.value = r.id; o.textContent = 'Aller : ' + r.short; gotoEl.appendChild(o);
+  });
+  gotoEl.addEventListener('change', function () {
+    if (gotoEl.value === 'start') { pos.x = START.x; pos.y = START.y; yaw = 0; pitch = 0; return; }
+    PLAN.rooms.forEach(function (r) { if (r.id === gotoEl.value) { pos.x = r.c[0]; pos.y = r.c[1]; } });
+  });
+  function walkLoop(t) {
+    if (!walking) { return; }
+    var dt = Math.min(0.05, (t - lastT) / 1000); lastT = t;
+    var f = -joy.y + (keys.up ? 1 : 0) - (keys.down ? 1 : 0), s = joy.x + (keys.sr ? 1 : 0) - (keys.sl ? 1 : 0);
+    if (keys.tl) { yaw += 1.7 * dt; }
+    if (keys.tr) { yaw -= 1.7 * dt; }
+    if (f || s) {
+      var sp = 150 * dt;
+      var dx = (-Math.sin(yaw) * f + Math.cos(yaw) * s) * sp, dy = (-Math.cos(yaw) * f - Math.sin(yaw) * s) * sp;
+      if (blocked(pos.x, pos.y) || !blocked(pos.x + dx, pos.y + dy)) { pos.x += dx; pos.y += dy; }
+      else if (!blocked(pos.x + dx, pos.y)) { pos.x += dx; }
+      else if (!blocked(pos.x, pos.y + dy)) { pos.y += dy; }
+      pos.x = Math.max(-300, Math.min(1330, pos.x)); pos.y = Math.max(-300, Math.min(1180, pos.y));
+    }
+    if (entry) {
+      var dd = Math.hypot(pos.x - entry.x, pos.y - entry.y) / 100;
+      doorMat.opacity = Math.max(0.12, Math.min(1, (dd - 0.75) / 0.6));
+      knobMat.transparent = true; knobMat.opacity = doorMat.opacity;
+    }
+    placeCam(); render();
+    requestAnimationFrame(walkLoop);
+  }
+  function enterWalk() {
+    if (walking) { return; }
+    stopEdit();
+    walking = true; ctl.enabled = false;
+    view.classList.add('walk'); walkEl.hidden = false;
+    pos.x = START.x; pos.y = START.y; yaw = 0; pitch = 0; gotoEl.value = 'start'; hintEl.hidden = false;
+    forceFull = true; setCut();
+    resize(); placeCam();
+    lastT = performance.now();
+    requestAnimationFrame(walkLoop);
+    if (view.scrollIntoView) { view.scrollIntoView({ block: 'nearest' }); }
+  }
+  function exitWalk() {
+    if (!walking) { return; }
+    walking = false; ctl.enabled = true; look = null; joy.x = joy.y = 0; keys = {};
+    doorMat.opacity = 1; knobMat.opacity = 1;
+    view.classList.remove('walk'); walkEl.hidden = true;
+    forceFull = false; setCut(); resize();
+  }
+  function joyMove(e) {
+    var r = joyEl.getBoundingClientRect(), R = 40;
+    var dx = e.clientX - (r.left + r.width / 2), dy = e.clientY - (r.top + r.height / 2);
+    var d = Math.hypot(dx, dy), m = Math.min(d, R);
+    if (d > 0) { dx = dx / d * m; dy = dy / d * m; }
+    joy.x = dx / R; joy.y = dy / R;
+    knob.style.transform = 'translate(-50%,-50%) translate(' + dx.toFixed(1) + 'px,' + dy.toFixed(1) + 'px)';
+  }
+  function joyEnd(e) {
+    if (e.pointerId !== joyId) { return; }
+    joyId = null; joy.x = joy.y = 0; knob.style.transform = 'translate(-50%,-50%)';
+  }
+  joyEl.addEventListener('pointerdown', function (e) {
+    joyId = e.pointerId; hintEl.hidden = true;
+    try { joyEl.setPointerCapture(joyId); } catch (err) { /* sans capture, le suivi reste local */ }
+    joyMove(e); e.preventDefault();
+  });
+  joyEl.addEventListener('pointermove', function (e) { if (e.pointerId === joyId) { joyMove(e); } });
+  joyEl.addEventListener('pointerup', joyEnd);
+  joyEl.addEventListener('pointercancel', joyEnd);
+  var KEYMAP = { ArrowUp: 'up', KeyW: 'up', ArrowDown: 'down', KeyS: 'down', ArrowLeft: 'tl', ArrowRight: 'tr', KeyA: 'sl', KeyD: 'sr', KeyQ: 'sl', KeyE: 'sr' };
+  window.addEventListener('keydown', function (e) {
+    if (!walking || !KEYMAP[e.code]) { return; }
+    var tag = (e.target && e.target.tagName) || '';
+    if (tag === 'INPUT' || tag === 'SELECT' || tag === 'TEXTAREA') { return; }
+    keys[KEYMAP[e.code]] = true; e.preventDefault();
+  });
+  window.addEventListener('keyup', function (e) { if (KEYMAP[e.code]) { keys[KEYMAP[e.code]] = false; } });
+
+  // ---------- câblage : saisie ----------
+  var editing = false, tool = 'prise';
+  var toolsEl = $('e-tools'), circSel = $('e-circ'), appSel = $('e-app'), appName = $('e-appname'), levelSel = $('e-level');
+  var saveEl = $('e-save'), helpEl = $('e-help'), endBtn = $('e-endc'), listBody = $('e-list').tBodies[0];
+  var ray = new THREE.Raycaster(), ndc = new THREE.Vector2(), ground = new THREE.Plane(new THREE.Vector3(0, 1, 0), 0), hit = new THREE.Vector3();
+  function fillCircuits(keep) {
+    var cur = keep || circSel.value;
+    circSel.textContent = '';
+    elec.circuits.forEach(function (c) {
+      var o = document.createElement('option'); o.value = c.id; o.textContent = c.name; circSel.appendChild(o);
+    });
+    if (cur) { circSel.value = cur; }
+    if (!circSel.value && elec.circuits.length) { circSel.value = elec.circuits[0].id; }
+  }
+  function hasCircuit(id) { return elec.circuits.some(function (c) { return c.id === id; }); }
+  function syncTool() {
+    var r = document.querySelector('input[name="tool"]:checked');
+    tool = r ? r.value : 'prise';
+    $('f-app').hidden = tool !== 'appareil';
+    $('f-appname').hidden = !(tool === 'appareil' && appSel.value === 'autre');
+    $('f-level').hidden = tool !== 'cable';
+    $('f-circ').hidden = tool === 'gomme';
+    $('f-newc').hidden = tool === 'gomme';
+    var want = null;
+    if (tool === 'lum' || tool === 'spot' || tool === 'inter') { want = 'ecl'; }
+    else if (tool === 'prise') { want = 'pri'; }
+    else if (tool === 'appareil') { want = appSel.value === 'autre' ? 'aut' : appSel.value; }
+    if (want && hasCircuit(want)) { circSel.value = want; }
+    if (tool !== 'cable' && draft) { finishCable(); }
+    endBtn.hidden = !(tool === 'cable' && draft && draft.pts.length >= 2);
+    helpEl.textContent = tool === 'cable' ? "Touche le plan point par point pour tracer le câble, puis « Terminer ce câble ». Commence et finis sur un élément posé pour l'y raccorder."
+      : (tool === 'gomme' ? "Touche un élément ou un câble pour le retirer."
+        : "Touche le plan, dans la vue de dessus, pour poser l'élément choisi. Deux doigts pour zoomer et déplacer le plan.");
+  }
+  function planAt(ev) {
+    var r = canvas.getBoundingClientRect();
+    ndc.set(((ev.clientX - r.left) / r.width) * 2 - 1, -((ev.clientY - r.top) / r.height) * 2 + 1);
+    ray.setFromCamera(ndc, cam);
+    return ray.ray.intersectPlane(ground, hit) ? [hit.x * 100 + CX, hit.z * 100 + CY] : null;
+  }
+  function snapWall(p, tol) {
+    var best = null, bd = tol;
+    PLAN.pieces.forEach(function (w) {
+      if (w.k === 'door' || w.k === 'open') { return; }
+      var cx = Math.max(w.x0, Math.min(w.x1, p[0])), cy = Math.max(w.y0, Math.min(w.y1, p[1])), d;
+      if (cx === p[0] && cy === p[1]) {
+        var e = [p[0] - w.x0, w.x1 - p[0], p[1] - w.y0, w.y1 - p[1]], k = e.indexOf(Math.min.apply(null, e));
+        d = e[k];
+        if (k === 0) { cx = w.x0; } else if (k === 1) { cx = w.x1; } else if (k === 2) { cy = w.y0; } else { cy = w.y1; }
+      } else { d = Math.hypot(cx - p[0], cy - p[1]); }
+      if (d < bd) { bd = d; best = [cx, cy]; }
+    });
+    return best || p;
+  }
+  function r1(n) { return Math.round(n * 10) / 10; }
+  function tolCm() { var ppm = view.clientWidth / (cam.right - cam.left) * cam.zoom; return Math.max(25, 1600 / ppm); }
+  function pushHistory() { history.push(JSON.stringify(elec)); if (history.length > 40) { history.shift(); } }
+  function changed() { dirty = true; rebuildElec(); renderList(); scheduleSave(); }
+  function finishCable() {
+    if (draft && draft.pts.length >= 2) {
+      pushHistory();
+      elec.cables.push({ id: uid(), circuit: draft.circuit, level: draft.level, pts: draft.pts });
+      draft = null; endBtn.hidden = true; changed();
+    } else { draft = null; endBtn.hidden = true; rebuildElec(); }
+  }
+  function segDist(p, a, b) {
+    var vx = b[0] - a[0], vy = b[1] - a[1], l2 = vx * vx + vy * vy;
+    var t = l2 ? Math.max(0, Math.min(1, ((p[0] - a[0]) * vx + (p[1] - a[1]) * vy) / l2)) : 0;
+    return Math.hypot(p[0] - (a[0] + t * vx), p[1] - (a[1] + t * vy));
+  }
+  function eraseAt(p) {
+    var tol = tolCm(), bi = -1, bd = tol, kind = '';
+    elec.points.forEach(function (q, i) { var d = Math.hypot(q.x - p[0], q.y - p[1]); if (d < bd) { bd = d; bi = i; kind = 'p'; } });
+    if (bi < 0) {
+      elec.cables.forEach(function (c, i) {
+        for (var j = 0; j < c.pts.length - 1; j++) { var d = segDist(p, c.pts[j], c.pts[j + 1]); if (d < bd) { bd = d; bi = i; kind = 'c'; } }
+      });
+    }
+    if (bi < 0) { return; }
+    pushHistory();
+    if (kind === 'p') { elec.points.splice(bi, 1); } else { elec.cables.splice(bi, 1); }
+    changed();
+  }
+  function handleTap(p) {
+    if (tool === 'gomme') { eraseAt(p); return; }
+    if (tool === 'cable') {
+      var q = p, near = nearPoint(p, tolCm());
+      if (near) { q = [near.x, near.y]; }
+      else if (draft && draft.pts.length) {
+        var last = draft.pts[draft.pts.length - 1];
+        if (Math.abs(q[0] - last[0]) < 14) { q = [last[0], q[1]]; } else if (Math.abs(q[1] - last[1]) < 14) { q = [q[0], last[1]]; }
+      }
+      q = [r1(q[0]), r1(q[1])];
+      if (!draft) { draft = { circuit: circSel.value, level: levelSel.value, pts: [q] }; } else { draft.pts.push(q); }
+      endBtn.hidden = draft.pts.length < 2;
+      rebuildElec();
+      return;
+    }
+    var T = TYPES[tool];
+    if (!T) { return; }
+    var s = T.wall ? snapWall(p, 35) : p;
+    pushHistory();
+    var pt = { id: uid(), type: tool, x: r1(s[0]), y: r1(s[1]), circuit: circSel.value || 'aut' };
+    if (tool === 'appareil') {
+      pt.label = appSel.value === 'autre' ? (appName.value.trim().slice(0, 40) || 'Appareil') : appSel.options[appSel.selectedIndex].text;
+    }
+    elec.points.push(pt);
+    changed();
+  }
+  function startEdit() {
+    if (editing) { return; }
+    exitWalk();
+    editing = true; toolsEl.hidden = false; view.classList.add('edit');
+    $('e-edit').textContent = 'Saisie en cours';
+    $('l-elec').checked = true; layers.elec = true; elecGroup.visible = true;
+    ctl.enableRotate = false;
+    topView(); syncTool();
+    if (view.scrollIntoView) { view.scrollIntoView({ block: 'start' }); }
+  }
+  function stopEdit() {
+    if (!editing) { return; }
+    if (draft) { finishCable(); }
+    editing = false; toolsEl.hidden = true; view.classList.remove('edit');
+    $('e-edit').textContent = 'Placer des éléments';
+    ctl.enableRotate = true;
+  }
+  function roomOf(x, y) {
+    function inside(px, py, poly) {
+      var c = false;
+      for (var i = 0, j = poly.length - 1; i < poly.length; j = i++) {
+        var a = poly[i], b = poly[j];
+        if ((a[1] > py) !== (b[1] > py) && px < (b[0] - a[0]) * (py - a[1]) / (b[1] - a[1]) + a[0]) { c = !c; }
+      }
+      return c;
+    }
+    var offs = [[0, 0], [9, 0], [-9, 0], [0, 9], [0, -9]];
+    for (var k = 0; k < offs.length; k++) {
+      for (var i = 0; i < PLAN.rooms.length; i++) {
+        var r = PLAN.rooms[i];
+        if (r.short && inside(x + offs[k][0], y + offs[k][1], r.poly)) { return r.short; }
+      }
+    }
+    return 'hors pièce';
+  }
+  function cell(tr, text) { var td = document.createElement('td'); td.textContent = text; tr.appendChild(td); return td; }
+  function circCell(tr, id) {
+    var c = circ(id), td = document.createElement('td'), d = document.createElement('span');
+    d.className = 'dot'; d.style.background = c.color; td.appendChild(d); td.appendChild(document.createTextNode(c.name)); tr.appendChild(td);
+  }
+  function delCell(tr, fn) {
+    var td = document.createElement('td'), b = document.createElement('button');
+    b.type = 'button'; b.textContent = 'Retirer'; b.addEventListener('click', fn); td.appendChild(b); tr.appendChild(td);
+  }
+  function renderList() {
+    listBody.textContent = '';
+    if (!elec.points.length && !elec.cables.length) {
+      var tr0 = document.createElement('tr'), td0 = cell(tr0, "Aucun élément posé pour l'instant."); td0.colSpan = 4; listBody.appendChild(tr0); return;
+    }
+    elec.points.forEach(function (p) {
+      var tr = document.createElement('tr');
+      cell(tr, p.label || TYPES[p.type].n); cell(tr, roomOf(p.x, p.y)); circCell(tr, p.circuit);
+      delCell(tr, function () { pushHistory(); elec.points = elec.points.filter(function (q) { return q !== p; }); changed(); });
+      listBody.appendChild(tr);
+    });
+    elec.cables.forEach(function (c) {
+      var len = 0, i;
+      for (i = 0; i < c.pts.length - 1; i++) { len += Math.hypot(c.pts[i + 1][0] - c.pts[i][0], c.pts[i + 1][1] - c.pts[i][1]); }
+      var tr = document.createElement('tr');
+      cell(tr, 'Câble ' + LEVEL_NAMES[c.level] + ', ' + fr(len / 100, 1) + ' m à plat');
+      cell(tr, roomOf(c.pts[0][0], c.pts[0][1]) + ' → ' + roomOf(c.pts[c.pts.length - 1][0], c.pts[c.pts.length - 1][1]));
+      circCell(tr, c.circuit);
+      delCell(tr, function () { pushHistory(); elec.cables = elec.cables.filter(function (q) { return q !== c; }); changed(); });
+      listBody.appendChild(tr);
+    });
+  }
+
+  // ---------- câblage : enregistrement ----------
+  var store = null, saving = false, pendingSave = false, saveTimer = null, LS = 'micocouliers-cablage-v1';
+  function note(t) { saveEl.textContent = t; }
+  function localSave() { try { localStorage.setItem(LS, JSON.stringify(elec)); return true; } catch (e) { return false; } }
+  function applyElec(d) {
+    var o = sanitize(d);
+    if (!o) { return; }
+    elec = o; fillCircuits(); rebuildElec(); renderList();
+  }
+  function flush() {
+    if (!store) { return; }
+    if (saving) { pendingSave = true; return; }
+    saving = true;
+    var body = clone(elec); body.updatedAt = new Date().toISOString();
+    store.doc('elec/plan').set(body).then(function () {
+      saving = false; note('Câblage enregistré. Je pourrai le relire pour le compléter avec toi.');
+      if (pendingSave) { pendingSave = false; flush(); }
+    }, function (e) {
+      saving = false; pendingSave = false;
+      note("Enregistrement en ligne impossible (" + ((e && e.code) || 'erreur') + "). Tes éléments restent sur cet appareil.");
+    });
+  }
+  function scheduleSave() {
+    var ok = localSave();
+    if (!store) { note(ok ? 'Câblage gardé sur cet appareil seulement.' : "Câblage non enregistré : il disparaîtra à la fermeture de la page."); return; }
+    note('Enregistrement…');
+    clearTimeout(saveTimer); saveTimer = setTimeout(flush, 700);
+  }
+  function loadLocal(msg) {
+    try { var raw = localStorage.getItem(LS); if (raw && !dirty) { applyElec(JSON.parse(raw)); } } catch (e) { /* stockage local indisponible */ }
+    note(msg);
+  }
+  function loadElec() {
+    if (!(window.claude && typeof window.claude.use === 'function')) { loadLocal('Câblage gardé sur cet appareil seulement.'); return; }
+    var settled = false;
+    var timer = setTimeout(function () { if (!settled) { settled = true; loadLocal("Le câblage enregistré en ligne n'a pas pu être joint pour l'instant."); } }, 10000);
+    window.claude.use('db').then(function (db) {
+      if (!db) { clearTimeout(timer); if (!settled) { settled = true; loadLocal('Câblage gardé sur cet appareil seulement.'); } return null; }
+      return db.doc('elec/plan').get().then(function (snap) {
+        clearTimeout(timer); settled = true; store = db;
+        if (snap.exists && !dirty) { applyElec(clone(snap.data())); }
+        note(dirty ? 'Enregistrement…' : (snap.exists ? 'Câblage chargé.' : "Aucun câblage enregistré pour l'instant."));
+        if (dirty) { flush(); }
+      });
+    }).catch(function () {
+      clearTimeout(timer);
+      if (!settled) { settled = true; loadLocal("Le câblage enregistré en ligne n'a pas pu être joint pour l'instant."); }
+    });
+  }
+
+  // ---------- pointeur sur la maquette ----------
+  var ptrs = {}, nptr = 0, tap = null;
+  canvas.addEventListener('pointerdown', function (e) {
+    if (!ptrs[e.pointerId]) { ptrs[e.pointerId] = 1; nptr++; }
+    if (walking) {
+      hintEl.hidden = true;
+      if (!look) { look = { id: e.pointerId, x: e.clientX, y: e.clientY }; try { canvas.setPointerCapture(e.pointerId); } catch (err) { /* sans capture */ } }
+      return;
+    }
+    tap = (editing && nptr === 1) ? { id: e.pointerId, x: e.clientX, y: e.clientY, t: performance.now() } : null;
+  });
+  canvas.addEventListener('pointermove', function (e) {
+    if (walking && look && e.pointerId === look.id) {
+      yaw += (e.clientX - look.x) * 0.0055; pitch += (e.clientY - look.y) * 0.004;
+      pitch = Math.max(-1.1, Math.min(1.1, pitch));
+      look.x = e.clientX; look.y = e.clientY;
+    }
+  });
+  function ptrEnd(e) {
+    if (ptrs[e.pointerId]) { delete ptrs[e.pointerId]; nptr = Math.max(0, nptr - 1); }
+    if (look && e.pointerId === look.id) { look = null; }
+    if (tap && e.pointerId === tap.id && e.type === 'pointerup' && editing && !walking) {
+      var moved = Math.hypot(e.clientX - tap.x, e.clientY - tap.y), dt = performance.now() - tap.t;
+      if (moved < 9 && dt < 700) { var p = planAt(e); if (p) { handleTap(p); } }
+    }
+    if (tap && e.pointerId === tap.id) { tap = null; }
+  }
+  canvas.addEventListener('pointerup', ptrEnd);
+  canvas.addEventListener('pointercancel', ptrEnd);
+
+  // ---------- commandes ----------
+  ctl.addEventListener('change', render);
+  $('b-iso').addEventListener('click', function () { stopEdit(); iso(); });
+  $('b-top').addEventListener('click', topView);
+  $('b-rot').addEventListener('click', function () { stopEdit(); rotate(); });
+  $('b-walk').addEventListener('click', enterWalk);
+  $('b-exit').addEventListener('click', function () { exitWalk(); iso(); });
+  cutEl.addEventListener('input', setCut);
+  function bindLayer(id, fn) {
+    var el = $(id);
+    el.addEventListener('change', function () { fn(el.checked); render(); });
+  }
+  bindLayer('l-rooms', function (on) { layers.rooms = on; });
+  bindLayer('l-cotes', function (on) { layers.cotes = on; coteGroup.visible = on; });
+  bindLayer('l-zones', function (on) { layers.zones = on; zoneGroup.visible = on; });
+  bindLayer('l-elec', function (on) { layers.elec = on; elecGroup.visible = on; });
+  bindLayer('l-ghost', function (on) { ghostOn = on; ghostGroup.visible = on && !forceFull; });
+  $('e-edit').addEventListener('click', function () { if (editing) { stopEdit(); } else { startEdit(); } });
+  $('e-done').addEventListener('click', stopEdit);
+  endBtn.addEventListener('click', finishCable);
+  $('e-undo').addEventListener('click', function () {
+    if (draft && draft.pts.length) { draft.pts.pop(); if (!draft.pts.length) { draft = null; } endBtn.hidden = !(draft && draft.pts.length >= 2); rebuildElec(); return; }
+    if (!history.length) { return; }
+    var o = sanitize(JSON.parse(history.pop()));
+    if (o) { elec = o; fillCircuits(); changed(); }
+  });
+  Array.prototype.forEach.call(document.querySelectorAll('input[name="tool"]'), function (r) { r.addEventListener('change', syncTool); });
+  appSel.addEventListener('change', syncTool);
+  $('e-addc').addEventListener('click', function () {
+    var name = $('e-newc').value.trim().slice(0, 40);
+    if (!name) { return; }
+    pushHistory();
+    var id = 'c' + uid();
+    elec.circuits.push({ id: id, name: name, color: EXTRA_COLORS[(elec.circuits.length - DEFAULT_CIRCUITS.length + 600) % EXTRA_COLORS.length] });
+    $('e-newc').value = ''; fillCircuits(id); dirty = true; scheduleSave();
+  });
+
+  if (window.ResizeObserver) { new ResizeObserver(resize).observe(view); } else { window.addEventListener('resize', resize); }
+  if (window.matchMedia) {
+    var mq = window.matchMedia('(prefers-color-scheme: dark)');
+    if (mq.addEventListener) { mq.addEventListener('change', applyTheme); }
+  }
+  new MutationObserver(applyTheme).observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
+
+  fillCircuits(); resize(); iso(); setCut(); applyTheme(); syncTool(); loadElec();
+
+  // Extension V3 : objets techniques et budget, sans modification de la géométrie.
+  var tech=[], placing=false, techGroup=new THREE.Group(); scene.add(techGroup);
+  var cats={split:'Climatisation',groupe:'Climatisation',goulotte:'Climatisation',condensat:'Climatisation',placo:'Faux plafonds',fourrure:'Faux plafonds',canape:'Mobilier',bureau:'Mobilier',tv:'Mobilier',lit:'Mobilier'};
+  var colors={'Climatisation':0x36a5ce,'Faux plafonds':0x9ba5ae,'Mobilier':0x9b6946}, visible={};
+  Object.keys(colors).forEach(function(k){visible[k]=true;var l=document.createElement('label'),c=document.createElement('input');c.type='checkbox';c.checked=true;c.onchange=function(){visible[k]=c.checked;drawTech();};l.append(c,document.createTextNode(k));$('tech-layers').append(l);});
+  var defaults={split:[90,22,30,200],groupe:[80,30,55,0],goulotte:[100,8,6,220],condensat:[100,3,3,210],placo:[100,100,1.3,230],fourrure:[100,4.7,2,232],canape:[200,85,85,0],bureau:[120,60,75,0],tv:[120,40,45,0],lit:[160,200,50,0]};
+  $('tech-type').onchange=function(){var a=defaults[this.value];['l','p','h','z'].forEach(function(k,i){$('tech-'+k).value=a[i];});};
+  function drawTech(){while(techGroup.children.length){var m=techGroup.children[0];techGroup.remove(m);m.material.dispose();}var tb=$('tech-list');tb.textContent='';tech.forEach(function(o,i){if(visible[cats[o.type]]){var m=new THREE.Mesh(unit,new THREE.MeshLambertMaterial({color:colors[cats[o.type]],transparent:o.status==='Provisoire'||o.type==='placo',opacity:o.type==='placo'?.32:o.status==='Provisoire'?.65:1}));m.scale.set(o.l/100,o.h/100,o.p/100);m.position.set(X(o.x),(o.z+o.h/2)/100,Z(o.y));m.rotation.y=o.r*Math.PI/180;techGroup.add(m);}var tr=document.createElement('tr');cell(tr,o.name+' · '+roomOf(o.x,o.y));cell(tr,o.status);cell(tr,o.l+' × '+o.p+' × '+o.h+' cm');delCell(tr,function(){tech.splice(i,1);drawTech();saveV3();});tb.append(tr);});render();}
+  $('tech-place').onclick=function(){stopEdit();topView();placing=true;ctl.enableRotate=false;view.classList.add('edit');$('tech-note').textContent='Touche le plan pour placer le centre de l’objet.';view.scrollIntoView({block:'start'});};
+  function cancelTech(){placing=false;ctl.enableRotate=true;view.classList.remove('edit');$('tech-note').textContent='Sélectionne un équipement pour le placer.';}
+  $('tech-cancel').onclick=cancelTech;
+  var techTap=null;canvas.addEventListener('pointerdown',function(e){if(placing)techTap=[e.clientX,e.clientY];});canvas.addEventListener('pointerup',function(e){if(!placing||!techTap||Math.hypot(e.clientX-techTap[0],e.clientY-techTap[1])>9)return;var q=planAt(e);if(!q)return;var o={type:$('tech-type').value,name:$('tech-name').value.trim()||$('tech-type').selectedOptions[0].text,status:$('tech-status').value,x:q[0],y:q[1]};['l','p','h','z','r'].forEach(function(k){o[k]=Number($('tech-'+k).value);});if(![o.l,o.p,o.h].every(function(n){return Number.isFinite(n)&&n>0;})||!Number.isFinite(o.z)||o.z<0||!Number.isFinite(o.r)){alert('Dimensions invalides');return;}tech.push(o);cancelTech();drawTech();saveV3();});
+  var finKeys=['buy','fees','law','sale','exit'];var expenses=[{name:'Tableau électrique',amount:370,room:'Électricité'},{name:'Fourrures F47 × 10',amount:40,room:'Faux plafonds'},{name:'Tiges filetées',amount:9.95,room:'Faux plafonds'},{name:'Cavaliers',amount:28.90,room:'Faux plafonds'},{name:'Chevilles laiton',amount:28.49,room:'Faux plafonds'},{name:'Écrous',amount:8.99,room:'Faux plafonds'}];
+  function money(n){return n.toLocaleString('fr-FR',{style:'currency',currency:'EUR'});}
+  function drawFin(){var tb=$('fin-list');tb.textContent='';var sum=0;expenses.forEach(function(o,i){sum+=o.amount;var tr=document.createElement('tr');cell(tr,o.name+' · '+o.room);cell(tr,money(o.amount));delCell(tr,function(){expenses.splice(i,1);drawFin();saveV3();});tb.append(tr);});var f=finKeys.map(function(k){return Number($('fin-'+k).value)||0;});var cost=f[0]+f[1]+f[2]+sum;$('fin-total').textContent='Travaux saisis : '+money(sum)+' | Prix de revient partiel : '+money(cost)+(f[3]>0?' | Marge brute estimée : '+money(f[3]-f[4]-cost):'');}
+  finKeys.forEach(function(k){$('fin-'+k).oninput=function(){drawFin();saveV3();};});$('fin-add').onclick=function(){var n=$('fin-name').value.trim(),a=Number($('fin-amount').value);if(!n||!Number.isFinite(a)||!$('fin-amount').value)return;expenses.push({name:n,amount:a,room:$('fin-room').value});$('fin-name').value='';$('fin-amount').value='';drawFin();saveV3();};
+  function pack(){var f={};finKeys.forEach(function(k){f[k]=$('fin-'+k).value;});return {version:3,tech:tech,expenses:expenses,finance:f,electrical:elec};}
+  function saveV3(){try{localStorage.setItem('micocouliers-v3',JSON.stringify(pack()));}catch(e){}}
+  function restoreV3(d,withElec){if(!d||d.version!==3)throw Error('Version incompatible');if(Array.isArray(d.tech))tech=d.tech.filter(function(o){return o&&cats[o.type]&&['x','y','l','p','h','z','r'].every(function(k){return Number.isFinite(o[k]);})&&o.l>0&&o.p>0&&o.h>0;});if(Array.isArray(d.expenses))expenses=d.expenses.filter(function(o){return o&&typeof o.name==='string'&&Number.isFinite(o.amount);});if(d.finance)finKeys.forEach(function(k){if(Number.isFinite(Number(d.finance[k])))$('fin-'+k).value=d.finance[k];});if(withElec&&d.electrical){applyElec(d.electrical);localSave();}drawTech();drawFin();}
+  $('export-all').onclick=function(){var u=URL.createObjectURL(new Blob([JSON.stringify(pack(),null,2)],{type:'application/json'}));var a=document.createElement('a');a.href=u;a.download='micocouliers-sauvegarde.json';a.click();setTimeout(function(){URL.revokeObjectURL(u);},1000);};$('import-all').onclick=function(){$('import-file').click();};$('import-file').onchange=function(){var f=this.files[0];if(!f)return;f.text().then(function(t){restoreV3(JSON.parse(t),true);saveV3();alert('Sauvegarde importée');}).catch(function(){alert('Fichier incompatible');});};
+  try{var saved=localStorage.getItem('micocouliers-v3');if(saved)restoreV3(JSON.parse(saved),false);}catch(e){}drawFin();drawTech();
+
+})();
+</script>
+</body>
+</html>
