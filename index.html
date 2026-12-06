@@ -157,7 +157,7 @@ td small{display:block;font-size:.78rem;color:var(--muted);font-weight:400}
 <tr><td>Perçages du 05/12</td><td>Trous « F2 » réalisés. « F1 » commencé côté tableau. « F1 » côté salon non percé (gaines).</td><td>Position de chaque trou</td></tr>
 <tr><td>Hauteur sous plafond (salon)</td><td>242,5 cm mesurés. Abaissement envisagé 9,5 cm.</td><td>Hauteur finale par pièce</td></tr>
 <tr><td>Zone 2 (tableau → mur de l’alcôve)</td><td>Longueur 330 cm. Largeur 92,5 cm (côté tableau, milieu, côté alcôve). Baie 200 cm, à 130 cm du tableau. Retrait de 10 cm devant la baie, remontée de 7,5 cm. Dalle béton → dessous des montants existants : 8,5 cm.</td><td>Aucune. Cotes données par Karim</td></tr>
-<tr><td>Mur de l’alcôve (côté salon)</td><td>Cotes de Karim, du mur du dégagement vers la baie : mur 182, ouverture 181 (légèrement voûtée), mur 90. Cotes 318,5 / 126 / 61 non placées.</td><td>Hauteur de l’ouverture et flèche de la voûte (estimées : 1,90 m aux retombées, 2,15 m au sommet)</td></tr>
+<tr><td>Mur de l’alcôve (côté salon)</td><td>Cotes de Karim, du mur du dégagement vers la baie : mur 182, ouverture 181 (légèrement voûtée), mur 90. Cotes 318,5 / 126 / 61 non placées.</td><td>Hauteurs approximatives, d’après Karim : dessus de la voûte à ≈15 cm sous le faux plafond du salon au milieu, ≈20 à 25 cm aux extrémités (faux plafond pris à 9,5 cm sous le plafond). Cote réelle à mesurer</td></tr>
 <tr><td>Dalle</td><td>Semble être du béton, sans gaine apparente (observation de Karim)</td><td>Nature réelle, validation du bureau d’études</td></tr>
 <tr><td>WC</td><td>4 fourrures, 8 trous marqués. Spot LED du milieu pas encore placé.</td><td>Position du spot</td></tr>
 <tr><td>Dégagement / entrée</td><td>Montants posés de l’entrée au tableau (double montant entre cette zone et l’entrée). Karim veut refaire la plaque en un seul morceau de l’entrée au tableau. Fourrure F1 côté salon bloquée par les câbles et gaines.</td><td>Position de F1 côté salon, plan des gaines (voir la photo du 6/12 20:37, sans cotes)</td></tr>
@@ -560,7 +560,7 @@ var PLAN = {"hdef":243.0,"t":8.5,"rooms":[{"id":"ch3","short":"Chambre 3","pv":1
       scene.add(sill);
     } else {
       if (/voûtée/.test(p.label)) {
-        var SP = 1.9, RISE = 0.25, W = dx;
+        var FP = HDEF - 0.095, SP = FP - 0.225, RISE = 0.075, W = dx;
         var sh = new THREE.Shape();
         sh.moveTo(0, SP); sh.lineTo(0, HDEF); sh.lineTo(W, HDEF); sh.lineTo(W, SP);
         sh.quadraticCurveTo(W / 2, SP + 2 * RISE, 0, SP);
